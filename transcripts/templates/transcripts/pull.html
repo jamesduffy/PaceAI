@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Upload transcripts - PaceAI{% endblock %}
+{% block content %}
+<div class="mb-8">
+  <p class="panel-eyebrow mb-1">Transcripts</p>
+  <h1 class="text-heading font-semibold text-2xl tracking-tight">Upload transcripts</h1>
+  <p class="mt-1 text-sm text-muted">Drop a transcript and Pace will round up the details</p>
+</div>
+
+<!-- Upload form -->
+<div class="panel p-6 mb-6">
+  <form method="post" action="{% url 'transcripts:upload' %}" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+      <div>
+        <label for="subject" class="block text-sm font-medium text-body mb-1">Meeting title</label>
+        <input type="text" name="subject" id="subject" placeholder="e.g. Sprint Planning, Daily Standup" class="w-full">
+      </div>
+      <div>
+        <label for="date" class="block text-sm font-medium text-body mb-1">Date</label>
+        <input type="date" name="date" id="date" value="{{ today }}" class="w-full">
+      </div>
+      <div>
+        <label for="meeting_type" class="block text-sm font-medium text-body mb-1">Type</label>
+        <select name="meeting_type" id="meeting_type" class="w-full">
+          <option value="">Auto-detect from title</option>
+          <option value="meeting">Meeting</option>
+          <option value="standup">Standup</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Link to existing standup (shown only when type is standup) -->
+    <div id="standup-link-field" style="display:none" class="mb-4">
+      <label for="existing_standup_id" class="block text-sm font-medium text-body mb-1">Link to existing standup (optional)</label>
+      <select name="existing_standup_id" id="existing_standup_id" class="w-full">
+        <option value="">Create new</option>
+        {% for s in recent_standups %}
+        <option value="{{ s.pk }}">{{ s.date }} - Standup ({{ s.updates_count }} update{{ s.updates_count|pluralize }})</option>
+        {% endfor %}
+      </select>
+      <p class="text-xs text-faint mt-1">Attach the transcript to a standup created via "Run Standup" instead of creating a new one.</p>
+    </div>
+
+    <!-- File upload -->
+    <div class="mb-4">
+      <label class="block text-sm font-medium text-body mb-1">Upload .vtt or text file</label>
+      <label class="flex items-center justify-center w-full h-28 border-2 border-dashed border-hairline rounded-lg cursor-pointer hover:border-gold transition-colors" style="background: var(--sunken);">
+        <div class="text-center">
+          <svg class="w-8 h-8 text-muted mx-auto mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+          <p class="text-sm text-muted">Drop a <span class="font-medium text-body">.vtt</span> or text file here, or <span class="text-sage font-medium">browse</span></p>
+          <p class="text-xs text-faint mt-0.5">VTT formatting is stripped automatically</p>
+        </div>
+        <input type="file" name="transcript_file" accept=".vtt,.txt,.docx" class="hidden"
+               onchange="this.closest('label').querySelector('p').textContent = this.files[0].name">
+      </label>
+    </div>
+
+    <!-- Or paste -->
+    <div class="mb-4">
+      <label for="transcript_text" class="block text-sm font-medium text-body mb-1">Or paste transcript text</label>
+      <textarea name="transcript_text" id="transcript_text" rows="6"
+                placeholder="Paste your meeting transcript here..."
+                class="w-full font-mono"></textarea>
+    </div>
+
+    <div class="flex items-center justify-end">
+      <button type="submit" class="btn btn-primary">
+        {% include "partials/pace.html" with expression="happy" size="18" static=1 %}
+        Upload &amp; let Pace sniff
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Previous uploads -->
+{% if uploads %}
+<div class="panel overflow-hidden">
+  <div class="px-6 py-4 border-b border-hairline">
+    <h3 class="text-heading font-semibold text-[15px]">Uploaded transcripts</h3>
+  </div>
+  <table class="min-w-full divide-y divide-hairline">
+    <thead>
+      <tr style="background: var(--sunken);">
+        <th class="px-4 py-3 text-left panel-eyebrow">Date</th>
+        <th class="px-4 py-3 text-left panel-eyebrow">Subject</th>
+        <th class="px-4 py-3 text-left panel-eyebrow">Type</th>
+        <th class="px-4 py-3 text-left panel-eyebrow">Status</th>
+        <th class="px-4 py-3 text-left panel-eyebrow w-36"></th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-hairline">
+      {% for upload in uploads %}
+      <tr class="hover:bg-raised/40 transition-colors">
+        <td class="px-4 py-3 text-sm text-heading">{{ upload.meeting_date }}</td>
+        <td class="px-4 py-3 text-sm text-body">{{ upload.subject|truncatechars:60 }}</td>
+        <td class="px-4 py-3 text-sm">
+          <span class="pill pill-sm {% if upload.meeting_type == 'standup' %}pill-review{% else %}pill-progress{% endif %}">
+            <span class="w-1.5 h-1.5 rounded-full" style="background: {% if upload.meeting_type == 'standup' %}var(--review){% else %}var(--progress){% endif %};"></span>
+            {{ upload.get_meeting_type_display }}
+          </span>
+        </td>
+        <td class="px-4 py-3 text-sm">
+          {% if upload.status == "uploaded" %}
+          <span class="pill pill-sm pill-pending">
+            <span class="w-1.5 h-1.5 rounded-full" style="background: var(--pending);"></span> Ready
+          </span>
+          {% elif upload.status == "processed" %}
+          <span class="pill pill-sm pill-done">
+            <span class="w-1.5 h-1.5 rounded-full" style="background: var(--done);"></span> Processed
+          </span>
+          {% elif upload.status == "failed" %}
+          <span class="pill pill-sm pill-blocked">
+            <span class="w-1.5 h-1.5 rounded-full" style="background: var(--blocked);"></span> Failed
+          </span>
+          {% endif %}
+        </td>
+        <td class="px-4 py-3 text-sm">
+          <div class="flex items-center gap-2">
+            {% if upload.status == "uploaded" or upload.status == "failed" %}
+            <form method="post" action="{% url 'transcripts:process_single' pk=upload.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="text-xs font-medium text-sage hover:text-gold transition-colors">Fetch Notes</button>
+            </form>
+            {% elif upload.status == "processed" %}
+              {% if upload.processed_meeting %}
+              <a href="{% url 'meetings:detail' slug=upload.processed_meeting.slug %}" class="text-xs font-medium text-sage hover:text-gold transition-colors">View Notes</a>
+              {% elif upload.processed_standup %}
+              <a href="{% url 'standups:detail' slug=upload.processed_standup.slug %}" class="text-xs font-medium text-sage hover:text-gold transition-colors">View Standup</a>
+              {% endif %}
+            {% endif %}
+            <form method="post" action="{% url 'transcripts:delete_upload' pk=upload.pk %}" onsubmit="return confirm('Delete this transcript?')">
+              {% csrf_token %}
+              <button type="submit" class="p-1 rounded text-muted hover:text-blocked hover:bg-raised/40 transition-colors" aria-label="Delete">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{% include "partials/empty_state.html" with icon="inbox" title="Nothing to sniff yet" message="Upload a .vtt or text file and Pace will get to work!" %}
+{% endif %}
+
+<script>
+(function() {
+  var sel = document.getElementById('meeting_type');
+  var field = document.getElementById('standup-link-field');
+  if (!sel || !field) return;
+  function toggle() {
+    field.style.display = sel.value === 'standup' ? '' : 'none';
+  }
+  sel.addEventListener('change', toggle);
+  toggle();
+})();
+</script>
+{% endblock %}

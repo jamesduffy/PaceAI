@@ -1,0 +1,18 @@
+from django.urls import path
+
+from . import views
+
+app_name = "dashboard"
+
+urlpatterns = [
+    path("", views.index, name="index"),
+    path("sprint-fragment/", views.sprint_fragment, name="sprint_fragment"),
+    path("insights/", views.dashboard_insights, name="insights"),
+    path("insights/<int:pk>/fragment/", views.dashboard_insights_fragment, name="insights_fragment"),
+    path("settings/", views.health_check, name="settings"),
+    path("settings/test/", views.test_connection, name="test_connection"),
+    path("settings/config/", views.save_team_config, name="save_team_config"),
+    path("settings/preferences/", views.save_preferences, name="save_preferences"),
+    path("usage/", views.usage_dashboard, name="usage"),
+    path("tasks/", views.task_health, name="task_health"),
+]

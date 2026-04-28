@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Meetings — Pace{% endblock %}
+
+{% block content %}
+<div class="flex items-end justify-between mb-8 flex-wrap gap-4">
+  <div>
+    <p class="panel-eyebrow mb-1">Processed</p>
+    <h1 class="text-heading font-semibold text-2xl tracking-tight">Meetings</h1>
+    <p class="text-muted text-sm mt-1">Notes, action items, Jira candidates.</p>
+  </div>
+  <div class="flex gap-2">
+    <a hx-boost="false" href="{% url 'meetings:export_meetings' %}" class="btn btn-secondary">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      Export CSV
+    </a>
+    <a href="{% url 'transcripts:pull' %}" class="btn btn-primary">Upload transcript</a>
+  </div>
+</div>
+
+<!-- Kind filter tabs -->
+<div class="mb-4 flex items-center gap-1 text-sm">
+  <a href="{% url 'meetings:list' %}"
+     class="px-3 py-1.5 rounded-md transition-colors {% if not current_kind %}bg-raised text-heading{% else %}text-muted hover:text-heading hover:bg-raised/60{% endif %}">
+    All
+  </a>
+  <a href="{% url 'meetings:list' %}?kind=general"
+     class="px-3 py-1.5 rounded-md transition-colors {% if current_kind == 'general' %}bg-raised text-heading{% else %}text-muted hover:text-heading hover:bg-raised/60{% endif %}">
+    Meetings
+  </a>
+  <a href="{% url 'meetings:list' %}?kind=oneonone"
+     class="px-3 py-1.5 rounded-md transition-colors {% if current_kind == 'oneonone' %}bg-raised text-heading{% else %}text-muted hover:text-heading hover:bg-raised/60{% endif %}">
+    1:1s
+  </a>
+</div>
+
+{% if meetings %}
+<div class="panel overflow-hidden">
+  <table class="min-w-full text-sm">
+    <thead>
+      <tr class="border-b border-hairline bg-sunken/40">
+        <th class="px-6 py-3 text-left panel-eyebrow w-28">Date</th>
+        <th class="px-6 py-3 text-left panel-eyebrow">Meeting</th>
+        <th class="px-6 py-3 text-left panel-eyebrow">Attendees</th>
+        <th class="px-6 py-3 text-left panel-eyebrow w-24">Actions</th>
+        <th class="px-6 py-3 text-left panel-eyebrow w-28">Source</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for meeting in meetings %}
+      <tr class="border-b border-hairline hover:bg-raised/40 transition-colors last:border-0">
+        <td class="px-6 py-4 whitespace-nowrap font-mono text-xs text-muted">{{ meeting.date|date:"Y-m-d" }}</td>
+        <td class="px-6 py-4">
+          <div class="flex items-center gap-2 flex-wrap">
+            <a href="{% url 'meetings:detail' slug=meeting.slug %}" class="text-heading hover:text-gold font-medium transition-colors">{{ meeting.title }}</a>
+            {% if meeting.kind == "oneonone" %}
+            <span class="pill pill-sm pill-pending">
+              <span class="w-1.5 h-1.5 rounded-full" style="background: var(--pending);"></span>
+              1:1
+            </span>
+            {% endif %}
+          </div>
+        </td>
+        <td class="px-6 py-4 text-xs text-muted truncate max-w-xs">
+          {% for a in meeting.attendees %}{{ a }}{% if not forloop.last %}, {% endif %}{% endfor %}
+        </td>
+        <td class="px-6 py-4 whitespace-nowrap">
+          {% if meeting.action_items_count %}
+          <span class="font-mono text-sm text-heading">{{ meeting.action_items_count }}</span>
+          {% else %}
+          <span class="text-faint">—</span>
+          {% endif %}
+        </td>
+        <td class="px-6 py-4 whitespace-nowrap text-xs text-faint">{{ meeting.get_source_type_display }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "partials/pagination.html" %}
+{% else %}
+{% if current_kind == "oneonone" %}
+{% include "partials/empty_state.html" with icon="calendar" title="No 1:1s yet" message="Tag a meeting as a 1:1 from its detail page — or upload a transcript with '1:1' in the title and Pace will do it for you." cta_url="/transcripts/pull/" cta_text="Upload transcript" %}
+{% else %}
+{% include "partials/empty_state.html" with icon="calendar" title="No meetings yet" message="Upload a transcript and Pace will round up the notes." flavor_text="Pace hasn't sniffed any meetings yet. Upload a transcript and he'll round up the notes." cta_url="/transcripts/pull/" cta_text="Upload transcript" %}
+{% endif %}
+{% endif %}
+{% endblock %}

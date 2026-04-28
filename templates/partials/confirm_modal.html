@@ -1,0 +1,18 @@
+{% comment %}
+Custom confirmation modal — replaces native confirm() for HTMX actions.
+
+Listens for HTMX's `htmx:confirm` event (fired before requests with
+`hx-confirm="..."`) and shows a styled dialog instead of the browser's
+native prompt. Calling `e.detail.issueRequest(true)` resumes the request.
+{% endcomment %}
+<div id="confirm-modal" class="cmd-palette hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+  <div class="cmd-backdrop" data-confirm-cancel></div>
+  <div class="confirm-sheet panel">
+    <h3 id="confirm-title" class="text-heading font-semibold text-base mb-2">Confirm action</h3>
+    <p id="confirm-message" class="text-sm text-body mb-5 leading-relaxed"></p>
+    <div class="flex items-center justify-end gap-2">
+      <button type="button" class="btn btn-secondary btn-sm" data-confirm-cancel>Cancel</button>
+      <button type="button" id="confirm-ok" class="btn btn-primary btn-sm">Confirm</button>
+    </div>
+  </div>
+</div>

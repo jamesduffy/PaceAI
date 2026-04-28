@@ -1,0 +1,35 @@
+{% comment %}
+Pace fetching — loading state.
+Usage: {% include "partials/pace_fetching.html" with text="Pace is sniffing around..." %}
+Set size="sm" for compact inline variant.
+{% endcomment %}
+
+{% if size == "sm" %}
+<span class="inline-flex items-center gap-2 text-sm text-muted">
+  <span class="dots-loader" aria-hidden="true">
+    <span></span><span></span><span></span>
+  </span>
+  {% if text %}<span>{{ text }}</span>{% endif %}
+</span>
+
+{% else %}
+<div class="flex flex-col items-center gap-5 py-10">
+  <div class="relative" style="width:96px; height:96px;">
+    <!-- Spinning gold arc -->
+    <svg class="ring-spin absolute inset-0" width="96" height="96" viewBox="0 0 96 96" fill="none" aria-hidden="true">
+      <circle cx="48" cy="48" r="43" stroke="#24242b" stroke-width="2"/>
+      <path d="M48 5 A43 43 0 0 1 91 48" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+    <!-- Pace face centered -->
+    <div class="absolute inset-0 flex items-center justify-center">
+      {% include "partials/pace.html" with expression="happy" size="60" %}
+    </div>
+  </div>
+  {% if text %}
+    <div class="flex items-center gap-2 text-sm">
+      <span class="text-body">{{ text }}</span>
+      <span class="dots-loader" aria-hidden="true"><span></span><span></span><span></span></span>
+    </div>
+  {% endif %}
+</div>
+{% endif %}

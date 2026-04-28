@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% load tpm_tags %}
+{% block title %}Dashboard — Pace{% endblock %}
+
+{% block content %}
+<div class="stagger-enter">
+
+  <!-- Hero header -->
+  <header class="flex items-end justify-between mb-10 gap-6">
+    <div>
+      <p class="panel-eyebrow mb-2">Good day</p>
+      <h1 class="text-heading font-serif font-normal text-[44px] leading-[1.05] tracking-tight">Pace's command <em class="not-italic text-gold">center</em>.</h1>
+      <p class="text-muted text-[15px] mt-3 max-w-md">A quick read on what's open, what's overdue, and what Pace has been sniffing around lately.</p>
+    </div>
+    <div class="hidden md:block flex-shrink-0">
+      {% include "partials/pace.html" with expression="happy" size="92" %}
+    </div>
+  </header>
+
+  <!-- Hero metrics (serif numerals) -->
+  <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    {% include "partials/serif_metric.html" with label="Overdue" value=overdue_count tone=overdue_count|yesno:"blocked,muted" subtitle=overdue_count|yesno:"needs attention,all clear" %}
+    {% include "partials/serif_metric.html" with label="Open items" value=open_count tone="pending" subtitle="across meetings & standups" %}
+    {% url 'dashboard:sprint_fragment' as sprint_fragment_url %}
+    <div id="sprint-kpi-tile"
+         hx-get="{% propagate_refresh sprint_fragment_url %}"
+         hx-trigger="load"
+         hx-swap="outerHTML">
+      <div class="panel p-5">
+        <p class="panel-eyebrow">Sprint progress</p>
+        <div class="mt-3">{% include "partials/pace_fetching.html" with size="sm" text="loading sprint…" %}</div>
+      </div>
+    </div>
+    {% include "partials/serif_metric.html" with label="This week" value=meetings_this_week tone="progress" subtitle="meetings processed" %}
+  </section>
+
+  <!-- Sprint detail bar (HTMX out-of-band swap target) -->
+  <div id="sprint-detail-bar"></div>
+
+  <!-- Quick actions -->
+  <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
+    <a href="{% url 'transcripts:pull' %}" class="panel is-hoverable accent-hairline p-4 flex items-center gap-3 group">
+      <span class="w-10 h-10 rounded-md flex items-center justify-center flex-shrink-0 text-gold" style="background: var(--gold-soft);">
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+      </span>
+      <div class="min-w-0">
+        <p class="text-heading font-medium text-sm leading-tight">Upload transcript</p>
+        <p class="text-xs text-muted mt-0.5">Process a meeting or standup</p>
+      </div>
+    </a>
+    <a href="{% url 'reviews:generate' %}" class="panel is-hoverable p-4 flex items-center gap-3 group">
+      <span class="w-10 h-10 rounded-md flex items-center justify-center flex-shrink-0 text-sage" style="background: var(--sage-soft);">
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+      </span>
+      <div class="min-w-0">
+        <p class="text-heading font-medium text-sm leading-tight">Weekly review</p>
+        <p class="text-xs text-muted mt-0.5">Cross-reference with Jira</p>
+      </div>
+    </a>
+    <a href="{% url 'stories:review' %}" class="panel is-hoverable p-4 flex items-center gap-3 group">
+      <span class="w-10 h-10 rounded-md flex items-center justify-center flex-shrink-0 text-review" style="background: rgba(201,139,183,0.12);">
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+      </span>
+      <div class="min-w-0">
+        <p class="text-heading font-medium text-sm leading-tight">Audit stories</p>
+        <p class="text-xs text-muted mt-0.5">Check quality before sprint</p>
+      </div>
+    </a>
+  </section>
+
+  <!-- Two-column: Overdue / Recent meetings -->
+  <section class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6">
+    <!-- Overdue items -->
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <p class="panel-eyebrow">Action Items</p>
+          <h3 class="text-heading font-semibold text-[15px] leading-tight mt-0.5">Overdue</h3>
+        </div>
+        <a href="{% url 'meetings:action_items' %}?overdue=true" class="link text-xs font-medium">view all →</a>
+      </div>
+      <div class="p-5">
+        {% if overdue_items %}
+        <ul class="space-y-3">
+          {% for item in overdue_items %}
+          <li class="relative pl-4">
+            <span class="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-blocked"></span>
+            <p class="text-sm text-body leading-snug">{{ item.action }}</p>
+            <div class="flex items-center gap-2 mt-1.5 text-xs text-muted">
+              <span>{{ item.owner|default:"unassigned" }}</span>
+              <span class="text-faint">·</span>
+              <span class="text-blocked font-medium">due {{ item.due_date }}</span>
+              {% if item.jira_ticket_key %}
+              <span class="text-faint">·</span>
+              <a href="{% url 'jira_integration:issue_detail' key=item.jira_ticket_key %}" class="font-mono text-sage hover:text-gold transition-colors">{{ item.jira_ticket_key }}</a>
+              {% endif %}
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="flex items-center gap-2.5 text-sm">
+          <span class="w-7 h-7 rounded-full flex items-center justify-center text-done" style="background: rgba(125,201,159,0.12);">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          </span>
+          <span class="text-body">No overdue items. You're on track.</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Recent meetings -->
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <p class="panel-eyebrow">Activity</p>
+          <h3 class="text-heading font-semibold text-[15px] leading-tight mt-0.5">Recent meetings</h3>
+        </div>
+        <a href="{% url 'meetings:list' %}" class="link text-xs font-medium">view all →</a>
+      </div>
+      <div class="p-3">
+        {% if recent_meetings %}
+        <ul>
+          {% for meeting in recent_meetings %}
+          <li>
+            <a href="{% url 'meetings:detail' slug=meeting.slug %}"
+               class="flex items-center justify-between px-3 py-2.5 rounded-md hover:bg-raised transition-colors group">
+              <div class="min-w-0">
+                <p class="text-sm text-heading font-medium truncate">{{ meeting.title }}</p>
+                <p class="text-xs text-muted mt-0.5">
+                  <span class="font-mono">{{ meeting.date|date:"M d" }}</span>
+                  <span class="text-faint mx-1">·</span>
+                  {{ meeting.action_items_count }} action item{{ meeting.action_items_count|pluralize }}
+                </p>
+              </div>
+              <svg class="w-4 h-4 text-faint flex-shrink-0 ml-3 group-hover:text-gold group-hover:translate-x-0.5 transition-all" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="text-center py-8 px-4">
+          <div class="mb-3 inline-block">{% include "partials/pace.html" with expression="waving" size="56" %}</div>
+          <p class="text-sm font-medium text-heading mb-1">Pace is ready</p>
+          <p class="text-xs text-muted mb-4">Upload your first transcript and watch Pace work.</p>
+          <a href="{% url 'transcripts:pull' %}" class="btn btn-primary btn-sm">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Upload a transcript
+          </a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Recent standups -->
+  {% if recent_standups %}
+  <section class="panel mb-6">
+    <div class="panel-header">
+      <div>
+        <p class="panel-eyebrow">Daily</p>
+        <h3 class="text-heading font-semibold text-[15px] leading-tight mt-0.5">Recent standups</h3>
+      </div>
+      <a href="{% url 'standups:list' %}" class="link text-xs font-medium">view all →</a>
+    </div>
+    <div class="p-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {% for standup in recent_standups %}
+        <a href="{% url 'standups:detail' slug=standup.slug %}"
+           class="panel is-hoverable p-3">
+          <div class="flex items-center justify-between mb-1.5">
+            <p class="font-mono text-sm text-heading">{{ standup.date|date:"M d" }}</p>
+            {% if standup.completed %}
+            <span class="pill pill-sm pill-done">complete</span>
+            {% else %}
+            <span class="pill pill-sm pill-pending">in progress</span>
+            {% endif %}
+          </div>
+          <p class="text-xs text-muted">{{ standup.updates_count }} update{{ standup.updates_count|pluralize }}</p>
+          {% if standup.summary %}<p class="text-xs text-faint mt-1.5 line-clamp-2 leading-relaxed">{{ standup.summary|truncatechars:100 }}</p>{% endif %}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Pace's Insights — the one panel with the gold gradient hairline -->
+  <section class="panel accent-hairline overflow-hidden">
+    <div class="panel-header">
+      <div class="flex items-center gap-3">
+        {% include "partials/pace.html" with expression="thinking" size="36" %}
+        <div>
+          <p class="panel-eyebrow">Ambient</p>
+          <h3 class="text-heading font-semibold text-[15px] leading-tight mt-0.5">Pace's insights</h3>
+        </div>
+      </div>
+      <button hx-post="{% url 'dashboard:insights' %}"
+              hx-target="#insights-content"
+              hx-swap="innerHTML"
+              hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+              class="btn btn-primary btn-sm">
+        {% include "partials/pace.html" with expression="happy" size="16" static=1 %}
+        {% if latest_insight %}Refresh{% else %}Fetch insights{% endif %}
+      </button>
+    </div>
+    <div class="p-5">
+      <div id="insights-content">
+        {% if latest_insight %}
+          {% include "dashboard/partials/insights_wrapper.html" with insight=latest_insight %}
+        {% else %}
+          <p class="text-sm text-muted leading-relaxed">
+            Click <span class="text-heading font-medium">Fetch insights</span> and Pace will analyze your sprint health, action items, and team status — then share the three things most worth looking at.
+          </p>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load tpm_tags %}
+{% block title %}Executive summaries — Pace{% endblock %}
+
+{% block content %}
+<div class="mb-8 flex items-end justify-between flex-wrap gap-4">
+  <div>
+    <p class="panel-eyebrow mb-1">Leadership</p>
+    <h1 class="text-heading font-semibold text-2xl tracking-tight">Executive summaries</h1>
+    <p class="text-muted text-sm mt-1">Five-bullet, metric-backed rollups.</p>
+  </div>
+  <form method="post" action="{% url 'reviews:exec_summary_generate' %}" hx-boost="false">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary">
+      {% include "partials/pace.html" with expression="happy" size="18" static=1 %}
+      Generate exec summary
+    </button>
+  </form>
+</div>
+
+{% if summaries %}
+<div class="panel overflow-hidden">
+  <table class="min-w-full text-sm">
+    <thead>
+      <tr class="border-b border-hairline bg-sunken/40">
+        <th class="px-6 py-3 text-left panel-eyebrow">Period</th>
+        <th class="px-6 py-3 text-left panel-eyebrow w-28">Status</th>
+        <th class="px-6 py-3 text-left panel-eyebrow">Tagline</th>
+        <th class="px-6 py-3 text-left panel-eyebrow w-32">Generated</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in summaries %}
+      <tr class="border-b border-hairline hover:bg-raised/40 transition-colors last:border-0">
+        <td class="px-6 py-3">
+          <a href="{% url 'reviews:exec_summary_detail' pk=s.pk %}" class="font-mono text-sage hover:text-gold transition-colors">{{ s.period_start|date:"M d" }} → {{ s.period_end|date:"M d" }}</a>
+        </td>
+        <td class="px-6 py-3">{% include "partials/status_badge.html" with status=s.get_status_display size="sm" %}</td>
+        <td class="px-6 py-3 text-muted italic font-serif truncate max-w-md">{{ s.result_json.tagline|default:"—" }}</td>
+        <td class="px-6 py-3 text-xs text-faint">{{ s.created_at|timeago }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{% include "partials/empty_state.html" with icon="lightning" title="No exec summaries yet" message="Click Generate exec summary to create one for the last 7 days." %}
+{% endif %}
+{% endblock %}

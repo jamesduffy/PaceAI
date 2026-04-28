@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+{% block title %}Settings — Pace{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+  <p class="panel-eyebrow mb-1">Preferences</p>
+  <h1 class="text-heading font-semibold text-2xl tracking-tight">Settings</h1>
+  <p class="text-muted text-sm mt-1">Pace's health check and team settings.</p>
+</div>
+
+<!-- Integration health checks -->
+<div class="mb-8">
+  <h3 class="panel-eyebrow mb-3">Connections</h3>
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+    {% for check in checks %}
+    <div id="health-{{ check.key }}">
+      {% include "dashboard/partials/health_card.html" %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Team Configuration -->
+<div class="panel p-6 mb-6">
+  <div class="mb-5">
+    <h3 class="text-heading font-semibold text-[15px]">Team configuration</h3>
+    <p class="text-xs text-muted mt-1">Workflow settings, point scales, and capacity guardrails used across the app.</p>
+  </div>
+
+  <form method="post" action="{% url 'dashboard:save_team_config' %}" class="space-y-6">
+    {% csrf_token %}
+
+    <div>
+      <h4 class="panel-eyebrow mb-3">Workflow</h4>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label for="workflow_statuses" class="block text-xs text-muted mb-1.5">Workflow Statuses</label>
+          <textarea id="workflow_statuses" name="workflow_statuses" rows="3" class="w-full text-sm" placeholder="To Do, In Progress, In Review, Done">{{ config.workflow_statuses|join:", " }}</textarea>
+          <p class="mt-1 text-xs text-faint">Comma-separated, in order</p>
+        </div>
+        <div>
+          <label for="done_statuses" class="block text-xs text-muted mb-1.5">Done Statuses</label>
+          <textarea id="done_statuses" name="done_statuses" rows="3" class="w-full text-sm" placeholder="Done">{{ config.done_statuses|join:", " }}</textarea>
+          <p class="mt-1 text-xs text-faint">Count as completed</p>
+        </div>
+        <div>
+          <label for="closed_statuses" class="block text-xs text-muted mb-1.5">Closed Statuses</label>
+          <textarea id="closed_statuses" name="closed_statuses" rows="3" class="w-full text-sm" placeholder="Done, Canceled">{{ config.closed_statuses|join:", " }}</textarea>
+          <p class="mt-1 text-xs text-faint">Excluded from backlog views</p>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h4 class="panel-eyebrow mb-3">Services</h4>
+      <label for="service_values" class="block text-xs text-muted mb-1.5">Service / Platform Values</label>
+      <textarea id="service_values" name="service_values" rows="3" class="w-full text-sm" placeholder="Azure, Datadog, Github, Terraform">{{ config.service_values|join:", " }}</textarea>
+      <p class="mt-1 text-xs text-faint">Allowed values for the Jira Service field</p>
+    </div>
+
+    <div>
+      <h4 class="panel-eyebrow mb-3">Story Points</h4>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label for="point_scale" class="block text-xs text-muted mb-1.5">Point Scale</label>
+          <textarea id="point_scale" name="point_scale" rows="2" class="w-full text-sm font-mono" placeholder="1, 2, 3, 5, 8, 13">{{ config.point_scale|join:", " }}</textarea>
+          <p class="mt-1 text-xs text-faint">Comma-separated</p>
+        </div>
+        <div>
+          <label for="point_warning_threshold" class="block text-xs text-muted mb-1.5">Warning Threshold</label>
+          <input type="number" id="point_warning_threshold" name="point_warning_threshold" min="1" value="{{ config.point_warning_threshold }}" class="w-full text-sm font-mono">
+          <p class="mt-1 text-xs text-faint">Flag stories at or above</p>
+        </div>
+        <div>
+          <label for="point_blocker_threshold" class="block text-xs text-muted mb-1.5">Blocker Threshold</label>
+          <input type="number" id="point_blocker_threshold" name="point_blocker_threshold" min="1" value="{{ config.point_blocker_threshold }}" class="w-full text-sm font-mono">
+          <p class="mt-1 text-xs text-faint">Must be broken down</p>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h4 class="panel-eyebrow mb-3">Sprint & Capacity</h4>
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div>
+          <label for="sprint_duration_days" class="block text-xs text-muted mb-1.5">Sprint Days</label>
+          <input type="number" id="sprint_duration_days" name="sprint_duration_days" min="1" value="{{ config.sprint_duration_days }}" class="w-full text-sm font-mono">
+        </div>
+        <div>
+          <label for="default_capacity" class="block text-xs text-muted mb-1.5">Default Capacity</label>
+          <input type="number" id="default_capacity" name="default_capacity" min="1" value="{{ config.default_capacity }}" class="w-full text-sm font-mono">
+        </div>
+        <div>
+          <label for="ktlo_cap_percent" class="block text-xs text-muted mb-1.5">KTLO Cap %</label>
+          <input type="number" id="ktlo_cap_percent" name="ktlo_cap_percent" min="0" max="100" value="{{ config.ktlo_cap_percent }}" class="w-full text-sm font-mono">
+        </div>
+        <div>
+          <label for="target_points_min" class="block text-xs text-muted mb-1.5">Min Points</label>
+          <input type="number" id="target_points_min" name="target_points_min" min="1" value="{{ config.target_points_min }}" class="w-full text-sm font-mono">
+        </div>
+        <div>
+          <label for="target_points_max" class="block text-xs text-muted mb-1.5">Max Points</label>
+          <input type="number" id="target_points_max" name="target_points_max" min="1" value="{{ config.target_points_max }}" class="w-full text-sm font-mono">
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h4 class="panel-eyebrow mb-3">Work Classification</h4>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label for="unplanned_label" class="block text-xs text-muted mb-1.5">Unplanned Label</label>
+          <input type="text" id="unplanned_label" name="unplanned_label" value="{{ config.unplanned_label }}" class="w-full text-sm">
+          <p class="mt-1 text-xs text-faint">Jira label for unplanned work</p>
+        </div>
+        <div>
+          <label for="story_issue_type" class="block text-xs text-muted mb-1.5">Story Issue Type</label>
+          <input type="text" id="story_issue_type" name="story_issue_type" value="{{ config.story_issue_type }}" class="w-full text-sm">
+        </div>
+        <div>
+          <label for="epic_issue_type" class="block text-xs text-muted mb-1.5">Epic Issue Type</label>
+          <input type="text" id="epic_issue_type" name="epic_issue_type" value="{{ config.epic_issue_type }}" class="w-full text-sm">
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h4 class="panel-eyebrow mb-3">Budget</h4>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label for="monthly_ai_budget_usd" class="block text-xs text-muted mb-1.5">Monthly AI budget (USD)</label>
+          <input type="number" id="monthly_ai_budget_usd" name="monthly_ai_budget_usd" min="0" step="0.01" value="{{ config.monthly_ai_budget_usd }}" class="w-full text-sm font-mono">
+          <p class="mt-1 text-xs text-faint">Hard cap on Claude spend. Set to 0 to disable AI.</p>
+        </div>
+        <div class="md:col-span-2">
+          <p class="block text-xs text-muted mb-1.5">This month</p>
+          <div class="flex items-baseline gap-2">
+            <span class="text-sm font-mono text-heading">${{ budget.spent|floatformat:2 }}</span>
+            <span class="text-xs text-muted">of ${{ budget.budget|floatformat:2 }}</span>
+            <span class="text-xs text-faint">·</span>
+            <span class="text-xs font-mono {% if budget.exhausted %}text-blocked{% elif budget.over_80 %}text-gold{% else %}text-muted{% endif %}">{{ budget.percent|floatformat:0 }}%</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full overflow-hidden mt-2" style="background: var(--hairline);">
+            <div style="width: {{ budget.percent }}%; background: {% if budget.over_90 %}var(--blocked){% elif budget.over_80 %}var(--gold){% else %}var(--sage){% endif %};" class="h-full"></div>
+          </div>
+          <p class="mt-2 text-xs text-faint">
+            {% if budget.disabled %}
+              AI is disabled while the budget is 0. Health checks still run.
+            {% elif budget.exhausted %}
+              Budget reached — Pace will refuse non-essential AI calls until next month.
+            {% else %}
+              {{ budget.days_left }} day{{ budget.days_left|pluralize }} left this month.
+            {% endif %}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-end pt-2">
+      <button type="submit" class="btn btn-primary">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        Save changes
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Preferences -->
+<div class="panel p-6 mb-6">
+  <div class="mb-5">
+    <h3 class="text-heading font-semibold text-[15px]">Preferences</h3>
+    <p class="text-xs text-muted mt-1">Personal display and navigation.</p>
+  </div>
+  <form method="post" action="{% url 'dashboard:save_preferences' %}">
+    {% csrf_token %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+      <div>
+        <label for="pref_timezone" class="block text-xs text-muted mb-1.5">Timezone</label>
+        <select id="pref_timezone" name="timezone" class="w-full text-sm">
+          <option value="America/New_York" {% if prefs.timezone == "America/New_York" %}selected{% endif %}>America/New_York (ET)</option>
+          <option value="America/Chicago" {% if prefs.timezone == "America/Chicago" %}selected{% endif %}>America/Chicago (CT)</option>
+          <option value="America/Denver" {% if prefs.timezone == "America/Denver" %}selected{% endif %}>America/Denver (MT)</option>
+          <option value="America/Los_Angeles" {% if prefs.timezone == "America/Los_Angeles" %}selected{% endif %}>America/Los_Angeles (PT)</option>
+          <option value="America/Anchorage" {% if prefs.timezone == "America/Anchorage" %}selected{% endif %}>America/Anchorage (AKT)</option>
+          <option value="Pacific/Honolulu" {% if prefs.timezone == "Pacific/Honolulu" %}selected{% endif %}>Pacific/Honolulu (HT)</option>
+          <option value="Europe/London" {% if prefs.timezone == "Europe/London" %}selected{% endif %}>Europe/London (GMT/BST)</option>
+          <option value="Europe/Paris" {% if prefs.timezone == "Europe/Paris" %}selected{% endif %}>Europe/Paris (CET)</option>
+          <option value="Europe/Berlin" {% if prefs.timezone == "Europe/Berlin" %}selected{% endif %}>Europe/Berlin (CET)</option>
+          <option value="Asia/Tokyo" {% if prefs.timezone == "Asia/Tokyo" %}selected{% endif %}>Asia/Tokyo (JST)</option>
+          <option value="Asia/Shanghai" {% if prefs.timezone == "Asia/Shanghai" %}selected{% endif %}>Asia/Shanghai (CST)</option>
+          <option value="Asia/Kolkata" {% if prefs.timezone == "Asia/Kolkata" %}selected{% endif %}>Asia/Kolkata (IST)</option>
+          <option value="Australia/Sydney" {% if prefs.timezone == "Australia/Sydney" %}selected{% endif %}>Australia/Sydney (AEST)</option>
+          <option value="UTC" {% if prefs.timezone == "UTC" %}selected{% endif %}>UTC</option>
+        </select>
+      </div>
+      <div>
+        <label for="pref_items_per_page" class="block text-xs text-muted mb-1.5">Items Per Page</label>
+        <input type="number" id="pref_items_per_page" name="items_per_page" min="5" max="100" value="{{ prefs.items_per_page }}" class="w-full text-sm font-mono">
+        <p class="mt-1 text-xs text-faint">5 to 100</p>
+      </div>
+      <div>
+        <label for="pref_default_view" class="block text-xs text-muted mb-1.5">Default View</label>
+        <select id="pref_default_view" name="default_view" class="w-full text-sm">
+          <option value="dashboard" {% if prefs.default_view == "dashboard" %}selected{% endif %}>Dashboard</option>
+          <option value="action_items" {% if prefs.default_view == "action_items" %}selected{% endif %}>Action Items</option>
+          <option value="sprint_board" {% if prefs.default_view == "sprint_board" %}selected{% endif %}>Sprint Board</option>
+        </select>
+      </div>
+      <div>
+        <label for="pref_density" class="block text-xs text-muted mb-1.5">Density</label>
+        <select id="pref_density" name="density" class="w-full text-sm">
+          <option value="comfortable" {% if prefs.density == "comfortable" %}selected{% endif %}>Comfortable</option>
+          <option value="compact" {% if prefs.density == "compact" %}selected{% endif %}>Compact</option>
+        </select>
+        <p class="mt-1 text-xs text-faint">Compact trims row height and padding for power use.</p>
+      </div>
+    </div>
+    <div class="flex justify-end">
+      <button type="submit" class="btn btn-primary">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        Save preferences
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Env reference -->
+<div class="panel p-6">
+  <h3 class="panel-eyebrow mb-4">Configuration reference</h3>
+  <div class="space-y-4 text-sm">
+    <div>
+      <p class="text-heading font-medium mb-2">Required env vars (webapp/.env):</p>
+      <pre class="font-mono text-xs text-body whitespace-pre overflow-x-auto p-4 rounded-md" style="background: var(--sunken); border: 1px solid var(--hairline);">ANTHROPIC_API_KEY=sk-ant-...
+JIRA_BASE_URL=https://your-instance.atlassian.net
+JIRA_USER_EMAIL=you@example.com
+JIRA_API_TOKEN=your-api-token
+JIRA_PROJECT_KEY=PL</pre>
+    </div>
+    <div>
+      <p class="text-heading font-medium mb-2">Optional (Teams transcript pulling):</p>
+      <pre class="font-mono text-xs text-body whitespace-pre overflow-x-auto p-4 rounded-md" style="background: var(--sunken); border: 1px solid var(--hairline);">AZURE_TENANT_ID=your-tenant-id
+AZURE_CLIENT_ID=your-client-id</pre>
+    </div>
+    <div>
+      <p class="text-heading font-medium mb-2">Custom Jira field IDs:</p>
+      <pre class="font-mono text-xs text-body whitespace-pre overflow-x-auto p-4 rounded-md" style="background: var(--sunken); border: 1px solid var(--hairline);">JIRA_SERVICE_FIELD_ID=customfield_11905
+JIRA_STORY_POINTS_FIELD_ID=customfield_11083
+JIRA_AC_FIELD_ID=customfield_13061</pre>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% if summary.is_terminal %}
+<div id="exec-summary-body">
+  {% if summary.status == "failed" %}
+  <div class="panel p-4" style="background: var(--blocked-soft); border-color: rgba(210,112,103,0.3);">
+    <div class="flex items-start gap-3">
+      {% include "partials/pace.html" with expression="sad" size="32" %}
+      <div>
+        <p class="text-heading font-medium text-sm">Pace couldn't produce the summary.</p>
+        <p class="text-xs text-blocked mt-1">{{ summary.error_message|default:"Try again." }}</p>
+      </div>
+    </div>
+  </div>
+  {% else %}
+    {% with bullets=summary.result_json.bullets tagline=summary.result_json.tagline %}
+    {% if tagline %}
+    <div class="panel p-6 mb-6" style="background: var(--gold-soft); border-color: rgba(212,168,74,0.25);">
+      <p class="font-serif text-[22px] italic text-heading leading-snug">“{{ tagline }}”</p>
+    </div>
+    {% endif %}
+
+    {% if bullets %}
+    <div class="space-y-3">
+      {% for b in bullets %}
+      <div class="panel p-5 overflow-hidden relative"
+           style="box-shadow: inset 3px 0 0 {% if b.category == 'Risk' or b.category == 'Blocker' %}var(--blocked){% elif b.category == 'Win' %}var(--done){% elif b.category == 'Capacity' or b.category == 'Velocity' %}var(--sage){% else %}var(--divider){% endif %};">
+        <div class="flex items-start justify-between gap-3 mb-2">
+          <div class="flex items-center gap-3 flex-wrap">
+            <span class="panel-eyebrow
+              {% if b.category == 'Risk' or b.category == 'Blocker' %}!text-blocked
+              {% elif b.category == 'Win' %}!text-done
+              {% elif b.category == 'Capacity' or b.category == 'Velocity' %}!text-sage
+              {% else %}!text-muted{% endif %}"
+              style="{% if b.category == 'Risk' or b.category == 'Blocker' %}color: var(--blocked){% elif b.category == 'Win' %}color: var(--done){% elif b.category == 'Capacity' or b.category == 'Velocity' %}color: var(--sage){% else %}color: var(--muted){% endif %};">{{ b.category }}</span>
+            <span class="text-heading font-medium">{{ b.headline }}</span>
+          </div>
+          {% if b.metric %}
+          <span class="font-mono text-sm text-heading font-medium">{{ b.metric }}</span>
+          {% endif %}
+        </div>
+        {% if b.commentary %}
+        <p class="text-sm text-body leading-relaxed">{{ b.commentary }}</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-sm text-muted">No bullets were generated.</p>
+    {% endif %}
+    {% endwith %}
+  {% endif %}
+</div>
+{% else %}
+<div id="exec-summary-body"
+     hx-get="{% url 'reviews:exec_summary_detail_fragment' pk=summary.pk %}"
+     hx-trigger="load delay:1.5s, every 2s"
+     hx-swap="outerHTML">
+  <div class="panel p-12">
+    {% include "partials/pace_fetching.html" with text="Pace is writing the exec rollup..." %}
+  </div>
+</div>
+{% endif %}

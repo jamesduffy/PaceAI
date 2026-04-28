@@ -1,0 +1,1 @@
+- [Budget guardrail pattern](feedback_budget_guardrail.md) — single-choke-point _call enforcement, budget errors subclass config errors so existing catches cover both

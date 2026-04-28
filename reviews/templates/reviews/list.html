@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Weekly Reviews — Pace{% endblock %}
+
+{% block content %}
+<div class="flex items-end justify-between mb-8 flex-wrap gap-4">
+  <div>
+    <p class="panel-eyebrow mb-1">Reports</p>
+    <h1 class="text-heading font-semibold text-2xl tracking-tight">Weekly reviews</h1>
+    <p class="text-muted text-sm mt-1">Cross-reference action items with Jira ticket status.</p>
+  </div>
+  <div class="flex gap-2">
+    <a hx-boost="false" href="{% url 'reviews:export_reviews' %}" class="btn btn-secondary">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      Export CSV
+    </a>
+    <a href="{% url 'reviews:generate' %}" class="btn btn-primary">Fetch review</a>
+  </div>
+</div>
+
+{% if reviews %}
+<div class="panel overflow-hidden">
+  <table class="min-w-full text-sm">
+    <thead>
+      <tr class="border-b border-hairline bg-sunken/40">
+        <th class="px-6 py-3 text-left panel-eyebrow w-32">Date</th>
+        <th class="px-6 py-3 text-left panel-eyebrow">Period</th>
+        <th class="px-6 py-3 text-left panel-eyebrow w-24">Overdue</th>
+        <th class="px-6 py-3 text-left panel-eyebrow w-20">Open</th>
+        <th class="px-6 py-3 text-left panel-eyebrow w-24">Completed</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for review in reviews %}
+      <tr class="border-b border-hairline hover:bg-raised/40 transition-colors last:border-0">
+        <td class="px-6 py-4">
+          <a href="{% url 'reviews:detail' pk=review.pk %}" class="font-mono text-sm text-sage hover:text-gold transition-colors">{{ review.review_date|date:"Y-m-d" }}</a>
+        </td>
+        <td class="px-6 py-4 text-sm text-muted font-mono">{{ review.period_start|date:"M d" }} → {{ review.period_end|date:"M d" }}</td>
+        <td class="px-6 py-4 font-mono text-sm {% if review.overdue_count > 0 %}text-blocked font-medium{% else %}text-muted{% endif %}">{{ review.overdue_count }}</td>
+        <td class="px-6 py-4 font-mono text-sm text-muted">{{ review.open_count }}</td>
+        <td class="px-6 py-4 font-mono text-sm text-done">{{ review.completed_count }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{% include "partials/empty_state.html" with icon="clipboard" title="No reviews yet" message="Fetch a review and Pace will sniff out what needs attention." cta_url="/reviews/generate/" cta_text="Fetch review" %}
+{% endif %}
+{% endblock %}

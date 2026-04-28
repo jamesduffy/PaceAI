@@ -1,0 +1,209 @@
+<div id="team-workload-body">
+
+{% if error_message %}
+<div class="panel p-4 mb-6" style="background: var(--pending-soft); border-color: rgba(212,168,74,0.3);">
+  <div class="flex items-start gap-3">
+    {% include "partials/pace.html" with expression="alert" size="32" %}
+    <p class="text-sm text-pending">{{ error_message }}</p>
+  </div>
+</div>
+{% endif %}
+
+<div class="flex items-center justify-between mb-6">
+  {% include "partials/data_freshness.html" with last_fetched=last_fetched refresh_url=request.path %}
+  <a href="{% url 'jira_integration:team_members' %}" class="link text-sm font-medium">manage team →</a>
+</div>
+
+{% if unconfigured %}
+<div class="panel p-4 mb-6" style="background: var(--pending-soft); border-color: rgba(212,168,74,0.3);">
+  <p class="text-sm text-pending"><span class="font-medium text-heading">Missing Jira account ID:</span>
+  {% for m in unconfigured %}{{ m.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+  — <a href="{% url 'jira_integration:team_members' %}" class="link">configure in Manage Team</a></p>
+</div>
+{% endif %}
+
+{% if velocity_error %}
+<div class="panel p-4 mb-4" style="background: var(--pending-soft); border-color: rgba(212,168,74,0.3);">
+  <p class="text-sm text-pending">{{ velocity_error }}</p>
+</div>
+{% endif %}
+
+{% if team_data %}
+<!-- Summary metrics -->
+<div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+  <div class="panel p-4">
+    <p class="panel-eyebrow text-[10px]">Members</p>
+    <p class="hero-numeral hero-numeral-md mt-1.5">{{ totals.members }}</p>
+  </div>
+  <div class="panel p-4">
+    <p class="panel-eyebrow text-[10px]">Active Issues</p>
+    <p class="hero-numeral hero-numeral-md mt-1.5">{{ totals.issues }}</p>
+  </div>
+  <div class="panel p-4">
+    <p class="panel-eyebrow text-[10px]">Total Load</p>
+    <p class="hero-numeral hero-numeral-md is-gold mt-1.5">{{ totals.points }}</p>
+  </div>
+  <div class="panel p-4">
+    <p class="panel-eyebrow text-[10px]">Capacity</p>
+    <p class="hero-numeral hero-numeral-md is-sage mt-1.5">{{ totals.total_capacity }}</p>
+  </div>
+  <div class="panel p-4">
+    <p class="panel-eyebrow text-[10px]">Over-committed</p>
+    <p class="hero-numeral hero-numeral-md {% if totals.over_committed > 0 %}is-blocked{% else %}is-muted{% endif %} mt-1.5">{{ totals.over_committed }}</p>
+  </div>
+</div>
+
+<!-- Pace's capacity recommendations -->
+<div class="panel accent-hairline overflow-hidden mb-6 p-6">
+  <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+    <div class="flex items-center gap-3">
+      {% include "partials/pace.html" with expression="thinking" size="36" %}
+      <div>
+        <p class="panel-eyebrow">Ambient</p>
+        <h3 class="text-heading font-semibold text-[15px] mt-0.5">Capacity Analysis</h3>
+      </div>
+    </div>
+    <button hx-post="{% url 'jira_integration:capacity_insights' %}"
+            hx-target="#capacity-content" hx-swap="innerHTML"
+            hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+            class="btn btn-primary btn-sm">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      Fetch capacity report
+    </button>
+  </div>
+  <div id="capacity-content">
+    {% if capacity_insight %}
+    {% include "jira_integration/partials/capacity_wrapper.html" with insight=capacity_insight %}
+    {% else %}
+    <p class="text-sm text-muted leading-relaxed">Click <span class="text-heading font-medium">Fetch capacity report</span> and Pace will review velocity history and recommend sprint allocations.</p>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if not team_data and not unconfigured %}
+{% include "partials/empty_state.html" with icon="users" title="No team members configured" message="Add team members with their Jira account IDs to see workload data." cta_url="/jira/team/members/" cta_text="Add team members" %}
+{% endif %}
+
+<!-- Member cards -->
+{% for entry in team_data %}
+<div class="panel overflow-hidden mb-3 {% if entry.over_committed %}is-over-committed{% endif %}"
+     {% if entry.over_committed %}style="box-shadow: inset 4px 0 0 var(--blocked);"{% endif %}>
+  <button type="button"
+    class="w-full px-5 py-4 flex items-center justify-between hover:bg-raised/40 transition-colors"
+    onclick="var body = document.getElementById('workload-{{ forloop.counter }}'); body.classList.toggle('hidden'); this.querySelector('.chevron').classList.toggle('rotate-180');">
+    <div class="flex items-center gap-3 flex-wrap">
+      <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold flex-shrink-0"
+           style="background: var(--gold-soft); color: var(--gold);">
+        {{ entry.member.name|first|upper }}
+      </div>
+      <span class="text-sm text-heading font-medium">{{ entry.member.name }}</span>
+
+      <!-- Capacity bar -->
+      <div class="flex items-center gap-2">
+        <div class="w-24 h-1.5 rounded-full overflow-hidden" style="background: var(--hairline);">
+          <div class="h-full rounded-full transition-all duration-500"
+            style="width: {% if entry.utilization > 100 %}100{% else %}{{ entry.utilization }}{% endif %}%;
+            background: {% if entry.utilization > 100 %}var(--blocked){% elif entry.utilization > 80 %}var(--gold){% else %}var(--sage){% endif %};">
+          </div>
+        </div>
+        <span class="text-xs font-mono {% if entry.utilization > 100 %}text-blocked{% else %}text-muted{% endif %}">
+          {{ entry.points }}/{{ entry.capacity }}pts
+        </span>
+      </div>
+
+      {% if entry.over_committed %}
+      <span class="pill pill-sm pill-blocked">over-committed</span>
+      {% endif %}
+
+      {% if entry.forecast %}
+      <span class="pill pill-sm
+        {% if entry.forecast.flag == 'on_track' %}pill-done
+        {% elif entry.forecast.flag == 'underloaded' %}pill-progress
+        {% elif entry.forecast.flag == 'stretched' %}pill-pending
+        {% else %}pill-blocked{% endif %}"
+        title="At recent velocity, likely to finish ~{{ entry.forecast.expected_done }} of {{ entry.points }} pts ({{ entry.forecast.ratio_percent }}%)">
+        {% if entry.forecast.flag == 'on_track' %}on track
+        {% elif entry.forecast.flag == 'underloaded' %}under-loaded
+        {% elif entry.forecast.flag == 'stretched' %}stretched
+        {% else %}over-committed{% endif %}
+        · <span class="font-mono">{{ entry.forecast.expected_done }}/{{ entry.points }}</span>
+      </span>
+      {% endif %}
+
+      {% if entry.velocity.avg_velocity %}
+      <span class="text-xs text-faint" title="Average velocity">
+        avg <span class="font-mono text-muted">{{ entry.velocity.avg_velocity }}</span>pts{% if entry.velocity.avg_unplanned %} · <span class="font-mono text-muted">{{ entry.velocity.avg_unplanned }}</span> unplanned{% endif %}
+      </span>
+      {% endif %}
+    </div>
+    <svg class="w-5 h-5 text-muted chevron transition-transform flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+    </svg>
+  </button>
+
+  <div id="workload-{{ forloop.counter }}" class="hidden">
+    {% if entry.velocity.sprints %}
+    <div class="px-5 py-4 border-t border-hairline" style="background: var(--sunken);">
+      <p class="panel-eyebrow mb-3">Sprint Velocity</p>
+      <div class="flex items-end gap-2">
+        {% for sprint in entry.velocity.sprints %}
+        <div class="flex-1 text-center">
+          <div class="flex flex-col items-center gap-1">
+            <div class="w-full max-w-[40px] mx-auto flex flex-col-reverse" style="height: 52px;">
+              {% if sprint.completed > 0 %}
+              <div class="rounded-t-sm transition-all" style="height: {% widthratio sprint.planned 13 52 %}px; background: var(--sage);" title="{{ sprint.planned }} planned"></div>
+              {% if sprint.unplanned > 0 %}
+              <div class="rounded-t-sm transition-all" style="height: {% widthratio sprint.unplanned 13 52 %}px; background: var(--gold);" title="{{ sprint.unplanned }} unplanned"></div>
+              {% endif %}
+              {% else %}
+              <div class="rounded-t-sm" style="height: 2px; background: var(--border);"></div>
+              {% endif %}
+            </div>
+            <span class="text-xs font-mono text-heading">{{ sprint.completed }}</span>
+            <span class="text-[10px] text-faint truncate w-full">{{ sprint.name|truncatechars:12 }}</span>
+          </div>
+        </div>
+        {% endfor %}
+        <div class="flex-1 text-center border-l border-hairline pl-3 ml-1">
+          <span class="hero-numeral hero-numeral-sm is-sage">{{ entry.velocity.avg_velocity }}</span>
+          <p class="text-[10px] text-faint uppercase tracking-wider mt-1">avg</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-4 mt-3 text-[11px] text-muted">
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm" style="background: var(--sage);"></span> planned</span>
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm" style="background: var(--gold);"></span> unplanned</span>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if not entry.projects %}
+    <div class="px-5 py-4 text-sm text-faint border-t border-hairline">No active issues assigned.</div>
+    {% endif %}
+
+    {% for project_key, issues in entry.projects.items %}
+    <div class="border-t border-hairline">
+      <div class="px-5 py-2" style="background: var(--sunken);">
+        <span class="panel-eyebrow">{{ project_key }}</span>
+        <span class="text-xs text-faint ml-2">— {{ issues|length }} issue{{ issues|length|pluralize }}</span>
+      </div>
+      <div>
+        {% for issue in issues %}
+        <div class="px-5 py-3 flex items-center justify-between gap-4 hover:bg-raised/40 transition-colors border-b border-hairline last:border-0">
+          <div class="flex items-center gap-2.5 flex-1 min-w-0">
+            <a href="{% url 'jira_integration:issue_detail' key=issue.issue_key %}" class="font-mono text-xs text-sage hover:text-gold flex-shrink-0 transition-colors">{{ issue.issue_key }}</a>
+            <span class="text-sm text-body truncate">{{ issue.summary }}</span>
+          </div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            {% if issue.story_points %}<span class="text-xs font-mono text-muted">{{ issue.story_points }}pts</span>{% endif %}
+            {% include "partials/status_badge.html" with status=issue.status size="sm" %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+</div>

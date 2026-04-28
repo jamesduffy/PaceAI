@@ -1,0 +1,17 @@
+{% comment %}
+Toast history drawer — persistent log of the last ~20 toasts.
+
+Storage lives in localStorage (`pace-toast-history`). The drawer is
+toggled by the bell icon in the sidebar and rendered fresh on open
+by JS in base.html. No backend involvement.
+{% endcomment %}
+<div id="toast-drawer" class="toast-drawer hidden" role="dialog" aria-label="Recent notifications">
+  <div class="toast-drawer-header">
+    <p class="panel-eyebrow" style="color: var(--muted);">Notifications</p>
+    <button type="button" id="toast-clear" class="link text-xs">clear</button>
+  </div>
+  <ul id="toast-log" class="toast-log"></ul>
+  <div id="toast-log-empty" class="toast-log-empty hidden">
+    <p class="text-xs text-faint">No notifications yet. Pace will log anything important here.</p>
+  </div>
+</div>

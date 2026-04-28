@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Upload Transcript - PaceAI{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+  <p class="panel-eyebrow mb-1">Meeting</p>
+  <h1 class="text-heading font-semibold text-2xl tracking-tight">Upload Meeting Transcript</h1>
+  <p class="mt-1 text-sm text-muted">Paste or upload a meeting transcript. Pace will extract structured notes, action items, and Jira candidates.</p>
+</div>
+
+<div class="panel p-6">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    <div class="mb-4 rounded-lg text-blocked border border-hairline px-4 py-3 text-sm" style="background: var(--blocked-soft);">
+      {% for error in form.non_field_errors %}
+        <p>{{ error }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+      <div>
+        <label for="id_title" class="block text-sm font-medium text-body mb-1">Meeting Title</label>
+        {{ form.title }}
+        {% if form.title.errors %}
+        <p class="mt-1 text-sm text-blocked">{{ form.title.errors.0 }}</p>
+        {% endif %}
+      </div>
+      <div>
+        <label for="id_date" class="block text-sm font-medium text-body mb-1">Meeting Date</label>
+        {{ form.date }}
+        {% if form.date.errors %}
+        <p class="mt-1 text-sm text-blocked">{{ form.date.errors.0 }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="mb-6">
+      <label for="id_transcript_text" class="block text-sm font-medium text-body mb-1">Paste Transcript</label>
+      {{ form.transcript_text }}
+      {% if form.transcript_text.errors %}
+      <p class="mt-1 text-sm text-blocked">{{ form.transcript_text.errors.0 }}</p>
+      {% endif %}
+    </div>
+
+    <div class="mb-6">
+      <label class="block text-sm font-medium text-body mb-1">Or Upload File</label>
+      {{ form.transcript_file }}
+      <p class="mt-1 text-xs text-muted">Accepts .vtt, .txt, .md, .docx</p>
+      {% if form.transcript_file.errors %}
+      <p class="mt-1 text-sm text-blocked">{{ form.transcript_file.errors.0 }}</p>
+      {% endif %}
+    </div>
+
+    <div class="flex justify-end gap-3">
+      <a href="{% url 'meetings:list' %}" class="btn btn-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">
+        Process Transcript
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

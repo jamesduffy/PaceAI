@@ -1,0 +1,141 @@
+<div class="space-y-4">
+
+  <!-- Summary -->
+  <div class="p-4 rounded-lg border border-hairline"
+       style="background: {% if analysis.missed_updates or analysis.new_action_items or analysis.blockers %}var(--pending-soft){% else %}var(--done-soft){% endif %};">
+    <p class="text-sm {% if analysis.missed_updates or analysis.new_action_items or analysis.blockers %}text-pending{% else %}text-done{% endif %}">
+      {{ analysis.summary }}
+    </p>
+  </div>
+
+  <!-- Missed updates -->
+  {% if analysis.missed_updates %}
+  <div class="panel p-4">
+    <h4 class="text-heading font-semibold text-sm mb-3">Missed Updates</h4>
+    <div class="space-y-3">
+      {% for item in analysis.missed_updates %}
+      <div class="flex items-start justify-between gap-4 p-3 rounded-lg" style="background: var(--sunken);">
+        <div class="flex-1">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="text-sm font-medium text-heading">{{ item.person }}</span>
+            {% if item.ticket_key %}
+            <span class="pill pill-sm pill-progress font-mono">{{ item.ticket_key }}</span>
+            {% endif %}
+          </div>
+          <p class="text-sm text-body">{{ item.update }}</p>
+        </div>
+        {% if item.ticket_key %}
+        <div id="missed-{{ forloop.counter }}">
+          <form hx-post="{% url 'standups:apply_action' slug=standup.slug %}"
+                hx-target="#missed-{{ forloop.counter }}" hx-swap="innerHTML">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="post_comment">
+            <input type="hidden" name="ticket_key" value="{{ item.ticket_key }}">
+            <input type="hidden" name="comment" value="{{ item.person }}: {{ item.update }}">
+            <input type="hidden" name="person" value="{{ item.person }}">
+            <button type="submit" class="btn btn-secondary btn-sm whitespace-nowrap">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              Post to {{ item.ticket_key }}
+            </button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- New action items -->
+  {% if analysis.new_action_items %}
+  <div class="panel p-4">
+    <h4 class="text-heading font-semibold text-sm mb-3">New Action Items</h4>
+    <div class="space-y-3">
+      {% for item in analysis.new_action_items %}
+      <div class="flex items-start justify-between gap-4 p-3 rounded-lg" style="background: var(--sunken);">
+        <div class="flex-1">
+          <p class="text-sm text-heading">{{ item.action }}</p>
+          <div class="flex items-center gap-2 mt-1 text-xs text-muted">
+            <span>Owner: {{ item.owner|default:"TBD" }}</span>
+            {% if item.due_date %}
+            <span>&middot; Due: {{ item.due_date }}</span>
+            {% endif %}
+          </div>
+        </div>
+        <div id="action-{{ forloop.counter }}">
+          <form hx-post="{% url 'standups:apply_action' slug=standup.slug %}"
+                hx-target="#action-{{ forloop.counter }}" hx-swap="innerHTML">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="create_action_item">
+            <input type="hidden" name="action_text" value="{{ item.action }}">
+            <input type="hidden" name="owner" value="{{ item.owner }}">
+            {% if item.due_date %}
+            <input type="hidden" name="due_date" value="{{ item.due_date }}">
+            {% endif %}
+            <button type="submit" class="btn btn-secondary btn-sm whitespace-nowrap">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              Track
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Blockers -->
+  {% if analysis.blockers %}
+  <div class="panel p-4" style="background: var(--blocked-soft);">
+    <h4 class="text-blocked font-semibold text-sm mb-3">Blockers</h4>
+    <div class="space-y-2">
+      {% for blocker in analysis.blockers %}
+      <div class="flex items-start gap-2 text-sm">
+        <svg class="w-4 h-4 text-blocked mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+        <div>
+          <span class="text-blocked">{{ blocker.description }}</span>
+          <span class="text-blocked/80 text-xs ml-1">
+            ({{ blocker.owner }}{% if blocker.ticket_key %} &middot; {{ blocker.ticket_key }}{% endif %})
+          </span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Recommended Jira comments -->
+  {% if analysis.recommended_jira_comments %}
+  <div class="panel p-4">
+    <h4 class="text-heading font-semibold text-sm mb-3">Recommended Jira Comments</h4>
+    <div class="space-y-3">
+      {% for item in analysis.recommended_jira_comments %}
+      <div class="flex items-start justify-between gap-4 p-3 rounded-lg" style="background: var(--sunken);">
+        <div class="flex-1">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="pill pill-sm pill-progress font-mono">{{ item.ticket_key }}</span>
+            <span class="text-xs text-muted">{{ item.person }}</span>
+          </div>
+          <p class="text-sm text-body">{{ item.comment }}</p>
+        </div>
+        <div id="jira-comment-{{ forloop.counter }}">
+          <form hx-post="{% url 'standups:apply_action' slug=standup.slug %}"
+                hx-target="#jira-comment-{{ forloop.counter }}" hx-swap="innerHTML">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="post_comment">
+            <input type="hidden" name="ticket_key" value="{{ item.ticket_key }}">
+            <input type="hidden" name="comment" value="{{ item.person }}: {{ item.comment }}">
+            <input type="hidden" name="person" value="{{ item.person }}">
+            <button type="submit" class="btn btn-secondary btn-sm whitespace-nowrap">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              Post
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>

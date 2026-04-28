@@ -1,0 +1,49 @@
+{% if error_message %}
+<div class="panel p-4 mb-4" style="background: var(--pending-soft); border-color: rgba(212, 168, 74, 0.3);">
+  <div class="flex items-start gap-3">
+    {% include "partials/pace.html" with expression="alert" size="28" static=1 %}
+    <p class="text-sm text-pending">{{ error_message }}</p>
+  </div>
+</div>
+{% endif %}
+
+{% if results is not None %}
+{% if results %}
+<div class="panel overflow-hidden">
+  <table class="min-w-full divide-y divide-hairline">
+    <thead style="background: var(--sunken);">
+      <tr>
+        <th class="px-4 py-3 text-left panel-eyebrow">Key</th>
+        <th class="px-4 py-3 text-left panel-eyebrow">Summary</th>
+        <th class="px-4 py-3 text-left panel-eyebrow">Status</th>
+        <th class="px-4 py-3 text-left panel-eyebrow">Type</th>
+        <th class="px-4 py-3 text-left panel-eyebrow">Points</th>
+        <th class="px-4 py-3 text-left panel-eyebrow">Assignee</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-hairline">
+      {% for issue in results %}
+      <tr class="hover:bg-raised/40 transition-colors">
+        <td class="px-4 py-3 text-sm">
+          <a href="{% url 'jira_integration:issue_detail' key=issue.issue_key %}" class="font-mono text-sage hover:text-gold transition-colors font-medium">{{ issue.issue_key }}</a>
+        </td>
+        <td class="px-4 py-3 text-sm text-heading">{{ issue.summary }}</td>
+        <td class="px-4 py-3 text-sm">
+          {% include "partials/status_badge.html" with status=issue.status size="sm" %}
+        </td>
+        <td class="px-4 py-3 text-sm text-muted">{{ issue.issue_type }}</td>
+        <td class="px-4 py-3 text-sm text-muted">{{ issue.story_points|default:"—" }}</td>
+        <td class="px-4 py-3 text-sm text-muted">{{ issue.assignee|default:"—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="mt-2 flex items-center justify-between">
+  <p class="text-xs text-muted">{{ results|length }} result{{ results|length|pluralize }}</p>
+  {% include "partials/data_freshness.html" with last_fetched=last_fetched refresh_url=request.get_full_path %}
+</div>
+{% elif not error_message %}
+{% include "partials/empty_state.html" with icon="search" title="Pace Couldn't Track Those Down" message="Try a different query — Pace has a great nose but needs a better scent!" %}
+{% endif %}
+{% endif %}

@@ -1,0 +1,19 @@
+{% comment %}
+Data freshness indicator with refresh link.
+Usage:
+  {% include "partials/data_freshness.html" with last_fetched=last_fetched refresh_url=request.path %}
+{% endcomment %}
+{% load tpm_tags %}
+<div class="flex items-center gap-2 text-xs text-faint">
+  {% if last_fetched %}
+  <span class="inline-flex items-center gap-1.5">
+    {% include "partials/pace.html" with expression="happy" size="16" static=1 %}
+    <span>sniffed {{ last_fetched|timeago }}</span>
+  </span>
+  {% else %}
+  <span>live</span>
+  {% endif %}
+  <span class="text-faint opacity-50">·</span>
+  <a href="{{ refresh_url }}{% if '?' in refresh_url %}&{% else %}?{% endif %}refresh=1"
+     class="text-sage hover:text-gold hover:underline underline-offset-2 transition-colors font-medium">refresh</a>
+</div>

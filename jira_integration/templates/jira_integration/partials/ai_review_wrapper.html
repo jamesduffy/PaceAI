@@ -1,0 +1,32 @@
+{% load tpm_tags %}
+{% comment %}
+Wrapper that either shows the polling loader, the error state, or the full
+ai_review.html content — depending on AIReview.status. When the row is in a
+terminal state the outer div has no hx-trigger, so polling stops naturally.
+{% endcomment %}
+{% if review_row.is_terminal %}
+<div id="ai-review-{{ review_row.pk }}">
+  {% if review_row.status == "failed" %}
+  <div class="panel p-4 text-sm text-blocked" style="background: var(--blocked-soft);">
+    <div class="flex items-start gap-3">
+      {% include "partials/pace.html" with expression="sad" size="32" %}
+      <div>
+        <p class="font-medium">Pace got confused generating this review.</p>
+        <p class="mt-1 text-xs">{{ review_row.error_message|default:"Unknown error." }}</p>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  {% include "jira_integration/partials/ai_review.html" with review=review_row.review_json issue=review_row.review_json.issue_snapshot key=key review_time=review_row.completed_at %}
+  {% endif %}
+</div>
+{% else %}
+<div id="ai-review-{{ review_row.pk }}"
+     hx-get="{% url 'jira_integration:issue_ai_review_fragment' pk=review_row.pk %}"
+     hx-trigger="load delay:1.5s, every 2s"
+     hx-swap="outerHTML">
+  <div class="panel p-6" style="background: var(--sunken);">
+    {% include "partials/pace_fetching.html" with text="Pace is reviewing the story..." size="sm" %}
+  </div>
+</div>
+{% endif %}

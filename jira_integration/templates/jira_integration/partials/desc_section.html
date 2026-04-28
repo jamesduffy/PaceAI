@@ -1,0 +1,43 @@
+<div id="desc-section" class="panel p-6">
+  <div class="flex items-center justify-between mb-3">
+    <div class="flex items-center gap-2">
+      <h3 class="panel-eyebrow">Description</h3>
+      <span class="inline-flex items-center gap-1 text-xs text-done">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Saved
+      </span>
+    </div>
+    <button type="button" onclick="
+      document.getElementById('desc-view').classList.add('hidden');
+      document.getElementById('desc-edit').classList.remove('hidden');
+      document.getElementById('desc-edit').querySelector('textarea').focus();
+    " class="text-xs text-sage hover:text-gold transition-colors">Edit</button>
+  </div>
+  <div id="desc-view">
+    {% if description %}
+    <div class="text-sm text-body whitespace-pre-wrap leading-relaxed">{{ description }}</div>
+    {% else %}
+    <p class="text-sm text-faint italic">No description</p>
+    {% endif %}
+  </div>
+  <div id="desc-edit" class="hidden">
+    <form hx-post="{% url 'jira_integration:issue_apply_ai' key=key %}"
+          hx-target="#desc-section" hx-swap="outerHTML">
+      {% csrf_token %}
+      <input type="hidden" name="fix_type" value="set_description">
+      <input type="hidden" name="return_section" value="description">
+      <textarea name="value" rows="8" class="w-full mb-2">{{ description }}</textarea>
+      <div class="flex items-center gap-2">
+        <button type="submit" class="btn btn-primary btn-sm">
+          Save to Jira
+        </button>
+        <button type="button" onclick="
+          document.getElementById('desc-view').classList.remove('hidden');
+          document.getElementById('desc-edit').classList.add('hidden');
+        " class="btn btn-secondary btn-sm">
+          Cancel
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,16 @@
+<form hx-post="{% url 'standups:transition_issue' pk=standup_pk issue_key=issue_key %}"
+      hx-target="#status-{{ issue_key }}"
+      hx-swap="innerHTML"
+      class="flex items-center gap-2">
+  {% csrf_token %}
+  <select name="transition_id"
+    class="text-xs py-1 pr-8"
+    onchange="this.form.querySelector('[name=transition_name]').value = this.options[this.selectedIndex].text">
+    <option value="">Move to…</option>
+    {% for t in transitions %}
+    <option value="{{ t.id }}">{{ t.name }}</option>
+    {% endfor %}
+  </select>
+  <input type="hidden" name="transition_name" value="">
+  <button type="submit" class="btn btn-secondary btn-sm">Update</button>
+</form>

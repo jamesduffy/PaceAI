@@ -1,0 +1,253 @@
+{% comment %}Renders the results dict from analyze_backlog_task. Callers pass `results`.{% endcomment %}
+<!-- Summary stats -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+  <div class="panel p-4">
+    <div class="text-sm font-medium text-muted">Backlog Size</div>
+    <div class="mt-1 text-2xl font-semibold text-heading">{{ results.total }}</div>
+  </div>
+  <div class="panel p-4">
+    <div class="text-sm font-medium text-muted">Sprint Ready</div>
+    <div class="mt-1 text-2xl font-semibold text-done">{{ results.ready }}</div>
+  </div>
+  <div class="panel p-4">
+    <div class="text-sm font-medium text-muted">Needs Work</div>
+    <div class="mt-1 text-2xl font-semibold text-pending">{{ results.needs_work }}</div>
+  </div>
+  <div class="panel p-4">
+    <div class="text-sm font-medium text-muted">Status Issues</div>
+    <div class="mt-1 text-2xl font-semibold {% if results.status_issue_count > 0 %}text-blocked{% else %}text-done{% endif %}">{{ results.status_issue_count }}</div>
+  </div>
+</div>
+
+{% if results.ai_analysis %}
+{% with analysis=results.ai_analysis %}
+{% if analysis.summary %}
+<div class="panel p-6 mb-6 relative overflow-hidden">
+  <div class="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-gold via-sage to-gold"></div>
+  <div class="flex items-start gap-3">
+    <div class="flex-shrink-0">{% include "partials/pace.html" with expression="happy" size="40" %}</div>
+    <div>
+      <h3 class="text-heading font-semibold text-[15px] mb-1">Pace's Assessment</h3>
+      <p class="text-sm text-body">{{ analysis.summary }}</p>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if analysis.status_issues %}
+<div class="panel p-6 mb-6" style="box-shadow: inset 4px 0 0 var(--blocked);">
+  <h3 class="text-heading font-semibold text-[15px] mb-1">Status Issues</h3>
+  <p class="text-xs text-muted mb-4">These backlog stories are not in "To Do" status — they may need to be moved to a sprint or reset.</p>
+  <div class="space-y-3">
+    {% for item in analysis.status_issues %}
+    <div class="flex items-start justify-between gap-3 p-3 rounded-lg" style="background: var(--blocked-soft);">
+      <div class="flex-1">
+        <div class="flex items-center gap-2">
+          <a href="{% url 'jira_integration:issue_detail' key=item.key %}" class="font-mono text-sm text-sage hover:text-gold transition-colors">{{ item.key }}</a>
+          <span class="pill pill-sm pill-blocked">
+            <span class="w-1.5 h-1.5 rounded-full" style="background: var(--blocked);"></span> {{ item.current_status }}
+          </span>
+        </div>
+        <p class="text-sm text-heading mt-1">{{ item.summary }}</p>
+        <p class="text-xs text-body mt-1">{{ item.recommendation }}</p>
+      </div>
+      <div id="action-status-{{ item.key }}" class="flex-shrink-0">
+        <form hx-post="{% url 'stories:backlog_action' %}" hx-target="#action-status-{{ item.key }}" hx-swap="innerHTML">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="move_to_todo">
+          <input type="hidden" name="issue_key" value="{{ item.key }}">
+          <button type="submit" class="btn btn-primary btn-sm whitespace-nowrap">Move to To Do</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if analysis.high_priority %}
+<div class="panel p-6 mb-6" style="box-shadow: inset 4px 0 0 var(--pending);">
+  <h3 class="text-heading font-semibold text-[15px] mb-1">High Priority — Move to Sprint</h3>
+  <p class="text-xs text-muted mb-4">These stories should be prioritized for upcoming sprints.</p>
+  <div class="space-y-3">
+    {% for item in analysis.high_priority %}
+    <div class="flex items-start justify-between gap-3 p-3 rounded-lg" style="background: var(--pending-soft);">
+      <div class="flex-1">
+        <div class="flex items-center gap-2">
+          <a href="{% url 'jira_integration:issue_detail' key=item.key %}" class="font-mono text-sm text-sage hover:text-gold transition-colors">{{ item.key }}</a>
+          {% if item.suggested_sprint %}
+          <span class="pill pill-sm pill-pending">{{ item.suggested_sprint }}</span>
+          {% endif %}
+        </div>
+        <p class="text-sm text-heading mt-1">{{ item.summary }}</p>
+        <p class="text-xs text-body mt-1">{{ item.reason }}</p>
+      </div>
+      <div id="action-sprint-{{ item.key }}" class="flex-shrink-0">
+        <form hx-post="{% url 'stories:backlog_action' %}" hx-target="#action-sprint-{{ item.key }}" hx-swap="innerHTML">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="move_to_sprint">
+          <input type="hidden" name="issue_key" value="{{ item.key }}">
+          <input type="hidden" name="sprint_name" value="{{ item.suggested_sprint }}">
+          <button type="submit" class="btn btn-primary btn-sm whitespace-nowrap">Move to Sprint</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if analysis.duplicates_or_combine %}
+<div class="panel p-6 mb-6" style="box-shadow: inset 4px 0 0 var(--pending);">
+  <h3 class="text-heading font-semibold text-[15px] mb-1">Duplicates / Can Be Combined</h3>
+  <p class="text-xs text-muted mb-4">These groups of stories overlap or could be merged.</p>
+  <div class="space-y-4">
+    {% for group in analysis.duplicates_or_combine %}
+    <div class="p-4 rounded-lg border border-hairline" style="background: var(--pending-soft);">
+      <div class="flex flex-wrap gap-2 mb-2">
+        {% for key in group.keys %}
+        <a href="{% url 'jira_integration:issue_detail' key=key %}" class="font-mono text-sm text-sage hover:text-gold transition-colors">{{ key }}</a>
+        {% endfor %}
+      </div>
+      {% for summary in group.summaries %}
+      <p class="text-sm text-body">{{ summary }}</p>
+      {% endfor %}
+      <p class="text-xs text-body mt-2"><strong class="text-heading">Why:</strong> {{ group.reason }}</p>
+      <p class="text-xs text-heading mt-1"><strong>Action:</strong> {{ group.action }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if analysis.stale_or_irrelevant %}
+<div class="panel p-6 mb-6" style="box-shadow: inset 4px 0 0 var(--muted);">
+  <h3 class="text-heading font-semibold text-[15px] mb-1">Stale / Possibly Irrelevant</h3>
+  <p class="text-xs text-muted mb-4">These stories may no longer be needed — consider closing or clarifying.</p>
+  <div class="space-y-3">
+    {% for item in analysis.stale_or_irrelevant %}
+    <div class="flex items-start justify-between gap-3 p-3 rounded-lg" style="background: var(--sunken);">
+      <div class="flex-1">
+        <div class="flex items-center gap-2">
+          <a href="{% url 'jira_integration:issue_detail' key=item.key %}" class="font-mono text-sm text-sage hover:text-gold transition-colors">{{ item.key }}</a>
+          <span class="text-xs text-faint">Created {{ item.created }}</span>
+        </div>
+        <p class="text-sm text-heading mt-1">{{ item.summary }}</p>
+        <p class="text-xs text-body mt-1">{{ item.reason }}</p>
+      </div>
+      <div id="action-close-{{ item.key }}" class="flex-shrink-0">
+        <form hx-post="{% url 'stories:backlog_action' %}" hx-target="#action-close-{{ item.key }}" hx-swap="innerHTML" hx-confirm="Close {{ item.key }}?">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="close_issue">
+          <input type="hidden" name="issue_key" value="{{ item.key }}">
+          <button type="submit" class="btn btn-secondary btn-sm whitespace-nowrap">Close Issue</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if analysis.sprint_recommendations %}
+<div class="panel p-6 mb-6" style="box-shadow: inset 4px 0 0 var(--sage);">
+  <h3 class="text-heading font-semibold text-[15px] mb-1">Sprint Placement Recommendations</h3>
+  <p class="text-xs text-muted mb-4">Pace suggests grouping these backlog stories into upcoming sprints.</p>
+  <div class="space-y-4">
+    {% for rec in analysis.sprint_recommendations %}
+    <div class="p-4 rounded-lg border border-hairline" style="background: var(--sage-soft);">
+      <div class="flex items-center justify-between mb-3">
+        <h4 class="text-heading font-semibold text-sm">{{ rec.sprint_name }}</h4>
+        <div class="flex items-center gap-2">
+          <span class="pill pill-sm pill-progress">{{ rec.total_points }} pts</span>
+          <div id="action-bulk-{{ forloop.counter }}">
+            <form hx-post="{% url 'stories:backlog_action' %}" hx-target="#action-bulk-{{ forloop.counter }}" hx-swap="innerHTML" hx-confirm="Move {{ rec.stories|length }} stories to {{ rec.sprint_name }}?">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="move_to_sprint">
+              <input type="hidden" name="sprint_name" value="{{ rec.sprint_name }}">
+              {% for story in rec.stories %}
+              <input type="hidden" name="issue_key" value="{{ story.key }}">
+              {% endfor %}
+              <button type="submit" class="btn btn-primary btn-sm whitespace-nowrap">Assign All to Sprint</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <table class="min-w-full text-sm mb-3">
+        <tbody class="divide-y divide-hairline">
+          {% for story in rec.stories %}
+          <tr>
+            <td class="py-1.5 pr-3"><a href="{% url 'jira_integration:issue_detail' key=story.key %}" class="font-mono text-sage hover:text-gold transition-colors">{{ story.key }}</a></td>
+            <td class="py-1.5 text-body">{{ story.summary }}</td>
+            <td class="py-1.5 pl-3 text-right text-muted">{{ story.points|default:"?" }} pts</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="text-xs text-sage">{{ rec.rationale }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endwith %}
+{% else %}
+<div class="panel p-6 mb-6" style="background: var(--pending-soft);">
+  <div class="flex items-center gap-3">
+    {% include "partials/pace.html" with expression="alert" size="32" %}
+    <p class="text-sm text-pending">Pace can't analyze right now. Check that ANTHROPIC_API_KEY is set in webapp/.env</p>
+  </div>
+</div>
+{% endif %}
+
+{% if results.stories %}
+<div class="panel overflow-hidden">
+  <div class="px-6 py-4 border-b border-hairline">
+    <h3 class="text-heading font-semibold text-[15px]">All Backlog Stories ({{ results.total }})</h3>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-hairline">
+      <thead>
+        <tr style="background: var(--sunken);">
+          <th class="px-4 py-2 text-left panel-eyebrow">Key</th>
+          <th class="px-4 py-2 text-left panel-eyebrow">Summary</th>
+          <th class="px-4 py-2 text-left panel-eyebrow">Status</th>
+          <th class="px-4 py-2 text-left panel-eyebrow">Points</th>
+          <th class="px-4 py-2 text-left panel-eyebrow">Epic</th>
+          <th class="px-4 py-2 text-left panel-eyebrow">Created</th>
+          <th class="px-4 py-2 text-left panel-eyebrow">Quality</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-hairline">
+        {% for story in results.stories %}
+        <tr class="{% if story.status != 'To Do' %}bg-blocked/5{% elif story.has_blocker %}bg-pending/5{% endif %} hover:bg-raised/40 transition-colors">
+          <td class="px-4 py-2 text-sm"><a href="{% url 'jira_integration:issue_detail' key=story.issue_key %}" class="font-mono text-sage hover:text-gold transition-colors">{{ story.issue_key }}</a></td>
+          <td class="px-4 py-2 text-sm text-heading max-w-md truncate">{{ story.summary }}</td>
+          <td class="px-4 py-2 text-sm">
+            {% include "partials/status_badge.html" with status=story.status size="sm" %}
+          </td>
+          <td class="px-4 py-2 text-sm text-muted">{{ story.story_points|default:"—" }}</td>
+          <td class="px-4 py-2 text-sm text-muted">{{ story.epic_key|default:"—" }}</td>
+          <td class="px-4 py-2 text-sm text-faint">{{ story.created }}</td>
+          <td class="px-4 py-2 text-sm">
+            {% if story.has_blocker %}
+            <span class="pill pill-sm pill-blocked">
+              <span class="w-1.5 h-1.5 rounded-full" style="background: var(--blocked);"></span> {{ story.findings|length }} issue{{ story.findings|length|pluralize }}
+            </span>
+            {% elif story.findings %}
+            <span class="pill pill-sm pill-pending">
+              <span class="w-1.5 h-1.5 rounded-full" style="background: var(--pending);"></span> {{ story.findings|length }} warning{{ story.findings|length|pluralize }}
+            </span>
+            {% else %}
+            <span class="pill pill-sm pill-done">
+              <span class="w-1.5 h-1.5 rounded-full" style="background: var(--done);"></span> Ready
+            </span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}

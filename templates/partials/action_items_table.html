@@ -1,0 +1,26 @@
+{% if items %}
+<div class="panel overflow-hidden">
+  <table class="min-w-full table-fixed text-sm">
+    <thead>
+      <tr class="border-b border-hairline bg-sunken/40">
+        <th class="px-4 py-3 text-left panel-eyebrow w-2/5">Action</th>
+        <th class="px-4 py-3 text-left panel-eyebrow w-24">Owner</th>
+        <th class="px-4 py-3 text-left panel-eyebrow w-28">Due</th>
+        <th class="px-4 py-3 text-left panel-eyebrow w-24">Status</th>
+        <th class="px-4 py-3 text-left panel-eyebrow w-24">Jira</th>
+        <th class="px-4 py-3 text-left panel-eyebrow hidden lg:table-cell w-28">Source</th>
+        <th class="px-2 py-3 w-16"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      {% include "partials/action_item_row.html" %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="mt-3 text-xs text-faint">{{ page_obj.paginator.count }} item{{ page_obj.paginator.count|pluralize }}</p>
+{% include "partials/pagination.html" %}
+{% else %}
+{% include "partials/empty_state.html" with icon="clipboard" title="Nothing to herd yet" message="Action items will appear here when Pace fetches them from meetings and standups." %}
+{% endif %}

@@ -1,0 +1,137 @@
+<!-- AI-drafted story form — review and edit before creating -->
+<div class="animate-in">
+
+{% if draft.rationale %}
+<div class="panel p-4 mb-6" style="background: var(--sage-soft);">
+  <div class="flex items-start gap-2">
+    <div class="flex-shrink-0 mt-0.5">{% include "partials/pace.html" with expression="happy" size="28" static=1 %}</div>
+    <div>
+      <p class="text-sm font-medium text-heading">Pace's Rationale</p>
+      <p class="text-sm text-sage mt-0.5">{{ draft.rationale }}</p>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<form method="post"
+      {% if audit %}
+      hx-post="{% url 'stories:create_from_draft' pk=audit.pk %}"
+      hx-target="#draft-wrapper-{{ audit.pk }}"
+      hx-swap="outerHTML"
+      {% else %}
+      action="{% url 'stories:create_story' %}" hx-boost="false"
+      {% endif %}
+      id="story-form">
+  {% csrf_token %}
+  {% if source_standup_note_id %}
+  <input type="hidden" name="source_standup_note_id" value="{{ source_standup_note_id }}">
+  {% endif %}
+  <div class="panel p-6 mb-4">
+    <h3 class="text-heading font-semibold text-[15px] mb-4">Review & Edit Story</h3>
+
+    <!-- Summary -->
+    <div class="mb-4">
+      <label for="summary" class="block text-sm font-medium text-body mb-1">
+        Summary <span class="text-blocked">*</span>
+      </label>
+      <input type="text" name="summary" id="summary" value="{{ draft.summary }}" required maxlength="255"
+             class="w-full">
+      <p class="text-xs text-faint mt-1">Start with an action verb (Implement, Fix, Add, Create...)</p>
+    </div>
+
+    <!-- Description -->
+    <div class="mb-4">
+      <label for="description" class="block text-sm font-medium text-body mb-1">
+        Description <span class="text-blocked">*</span>
+      </label>
+      <textarea name="description" id="description" rows="5" required
+                class="w-full">{{ draft.description }}</textarea>
+      <p class="text-xs text-faint mt-1">Explain why this matters and what needs to happen</p>
+    </div>
+
+    <!-- Acceptance Criteria -->
+    <div class="mb-4">
+      <label for="acceptance_criteria" class="block text-sm font-medium text-body mb-1">
+        Acceptance Criteria <span class="text-blocked">*</span>
+      </label>
+      <textarea name="acceptance_criteria" id="acceptance_criteria" rows="6" required
+                class="w-full font-mono text-xs leading-relaxed">{{ draft.acceptance_criteria }}</textarea>
+      <p class="text-xs text-faint mt-1">Given/When/Then or testable checklist items</p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Story Points -->
+      <div>
+        <label for="story_points" class="block text-sm font-medium text-body mb-1">
+          Story Points <span class="text-blocked">*</span>
+        </label>
+        <select name="story_points" id="story_points" required class="w-full">
+          <option value="">Select...</option>
+          {% for pts in "1,2,3,5,8,13"|make_list %}{% endfor %}
+          <option value="1" {% if draft.suggested_points == 1 %}selected{% endif %}>1 — XS (Trivial)</option>
+          <option value="2" {% if draft.suggested_points == 2 %}selected{% endif %}>2 — S (Simple)</option>
+          <option value="3" {% if draft.suggested_points == 3 %}selected{% endif %}>3 — M (Moderate)</option>
+          <option value="5" {% if draft.suggested_points == 5 %}selected{% endif %}>5 — M (Moderate+)</option>
+          <option value="8" {% if draft.suggested_points == 8 %}selected{% endif %}>8 — L (Complex)</option>
+          <option value="13" {% if draft.suggested_points == 13 %}selected{% endif %}>13 — XL (Break down!)</option>
+        </select>
+      </div>
+
+      <!-- Service -->
+      <div>
+        <label for="service" class="block text-sm font-medium text-body mb-1">
+          Service <span class="text-blocked">*</span>
+        </label>
+        <select name="service" id="service" required class="w-full">
+          <option value="">Select...</option>
+          {% for svc in service_values %}
+          <option value="{{ svc }}" {% if draft.suggested_service == svc %}selected{% endif %}>{{ svc }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Epic -->
+      <div>
+        <label for="epic_key_final" class="block text-sm font-medium text-body mb-1">Epic</label>
+        <select name="epic_key" id="epic_key_final" class="w-full">
+          <option value="">None</option>
+          {% for epic in epics %}
+          <option value="{{ epic.key }}" {% if epic.key == selected_epic %}selected{% endif %}>{{ epic.key }} — {{ epic.summary|truncatechars:40 }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Sprint -->
+      <div>
+        <label for="sprint_id_final" class="block text-sm font-medium text-body mb-1">Sprint</label>
+        <select name="sprint_id" id="sprint_id_final" class="w-full">
+          <option value="">Backlog</option>
+          {% for sprint in sprints %}
+          <option value="{{ sprint.id }}" {% if sprint.id|stringformat:"d" == selected_sprint %}selected{% endif %}>{{ sprint.name }}{% if sprint.state == "active" %} (Active){% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex items-center justify-between">
+    <button type="button" onclick="document.getElementById('draft-result').innerHTML=''; document.getElementById('rough_description').value='';"
+            class="text-sm text-muted hover:text-heading transition-colors">
+      Discard draft
+    </button>
+    <button type="submit" id="create-btn" class="btn btn-primary">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+      Create in Jira
+    </button>
+  </div>
+</form>
+
+<script>
+document.getElementById('story-form').addEventListener('submit', function() {
+  var btn = document.getElementById('create-btn');
+  btn.disabled = true;
+  btn.textContent = 'Creating...';
+});
+</script>
+
+</div>

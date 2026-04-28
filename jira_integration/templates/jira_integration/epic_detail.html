@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load tpm_tags %}
+{% block title %}{{ key }} — Epic{% endblock %}
+
+{% block content %}
+<div class="mb-5 flex items-center gap-3 flex-wrap">
+  <a href="{% url 'jira_integration:epic_list' %}" hx-boost="false" class="link text-sm">← Epics</a>
+  {% if jira_url %}
+  <span class="text-faint">·</span>
+  <a href="{{ jira_url }}" target="_blank" rel="noopener" class="link text-xs">Open in Jira</a>
+  {% endif %}
+  <span class="text-xs text-faint font-mono ml-auto">{{ key }}</span>
+</div>
+
+{% url 'jira_integration:epic_detail_fragment' key=key as epic_fragment_url %}
+<div id="epic-body"
+     hx-get="{% propagate_refresh epic_fragment_url %}"
+     hx-trigger="load"
+     hx-swap="outerHTML">
+  <div class="panel p-10">
+    {% include "partials/pace_fetching.html" with text="Pace is rounding up the epic..." %}
+  </div>
+</div>
+{% endblock %}

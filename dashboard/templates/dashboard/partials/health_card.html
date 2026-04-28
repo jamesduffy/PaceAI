@@ -1,0 +1,25 @@
+<div class="panel is-hoverable p-5">
+  <div class="flex items-center justify-between mb-2">
+    <h4 class="text-heading font-medium text-sm">{{ check.name }}</h4>
+    {% if check.status == "ok" %}
+    <span class="pill pill-sm pill-done">connected</span>
+    {% elif check.status == "not_configured" %}
+    <span class="pill pill-sm pill-pending">not configured</span>
+    {% else %}
+    <span class="pill pill-sm pill-blocked">error</span>
+    {% endif %}
+  </div>
+  <p class="text-sm text-body leading-relaxed">{{ check.message }}</p>
+  {% if check.detail %}
+  <p class="text-xs text-faint mt-1 font-mono">{{ check.detail }}</p>
+  {% endif %}
+  <div class="mt-3">
+    <button hx-get="{% url 'dashboard:test_connection' %}?key={{ check.key }}"
+            hx-target="#health-{{ check.key }}"
+            hx-swap="innerHTML"
+            hx-indicator="closest .panel"
+            class="link text-xs font-medium">
+      sniff the connection →
+    </button>
+  </div>
+</div>

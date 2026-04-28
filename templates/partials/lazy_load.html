@@ -1,0 +1,33 @@
+{% comment %}
+Defers a slow fragment until after initial render.
+
+Usage:
+  {% include "partials/lazy_load.html" with url=some_url %}
+  {% include "partials/lazy_load.html" with url=some_url poll="2s" text="Pace is thinking..." %}
+
+Required:
+  url — URL the fragment should be fetched from. The fragment view should
+        return a <div> of the same id ("lazy-target" by default, or pass
+        target_id) that replaces this one. For polling, the fragment view
+        keeps returning a <div> WITH hx-trigger until work is done, then
+        returns markup WITHOUT hx-trigger to stop the polling chain.
+
+Optional:
+  poll          — e.g. "2s" to poll every 2s (omit for single shot)
+  text          — loader caption (default: "Pace is fetching...")
+  size          — "sm" for compact inline loader
+  fallback_text — link text shown to no-JS users (default: "Load this section")
+  target_id     — wrapper id (default: "lazy-target")
+{% endcomment %}
+<div id="{{ target_id|default:'lazy-target' }}"
+     hx-get="{{ url }}"
+     hx-trigger="load{% if poll %}, every {{ poll }}{% endif %}"
+     hx-swap="outerHTML"
+     hx-indicator="this">
+  {% include "partials/pace_fetching.html" with text=text|default:"Pace is fetching..." size=size %}
+  <noscript>
+    <div class="py-4">
+      <a href="{{ url }}" class="link">{{ fallback_text|default:"Load this section" }}</a>
+    </div>
+  </noscript>
+</div>

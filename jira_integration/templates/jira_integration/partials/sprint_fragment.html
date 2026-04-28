@@ -1,0 +1,117 @@
+{% comment %}Sprint board body. Replaces #sprint-board-body with actual data.{% endcomment %}
+<div id="sprint-board-body">
+  {% if error_message %}
+  <div class="panel p-4 mb-6" style="border-color: rgba(212, 168, 74, 0.3); background: var(--pending-soft);">
+    <div class="flex items-start gap-3">
+      {% include "partials/pace.html" with expression="alert" size="32" %}
+      <p class="text-sm text-pending">{{ error_message }}</p>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if sprint %}
+  <!-- Sprint header -->
+  <div class="mb-6 flex items-start justify-between gap-6 flex-wrap">
+    <div class="min-w-0 flex-1">
+      <p class="panel-eyebrow mb-1">Active Sprint</p>
+      <h2 class="text-heading font-serif text-[32px] leading-tight">{{ sprint.name }}</h2>
+      {% if sprint.goal %}
+      <p class="mt-2 text-sm text-muted italic max-w-2xl leading-relaxed">“{{ sprint.goal }}”</p>
+      {% endif %}
+      <div class="flex items-center gap-3 mt-3 text-xs text-faint">
+        {% if sprint.end %}<span>ends {{ sprint.end|truncatechars:10 }}</span>{% endif %}
+        {% if sprint_health.days_remaining is not None %}
+          <span>·</span>
+          <span class="font-mono text-sage">{{ sprint_health.days_remaining }}d left</span>
+        {% endif %}
+      </div>
+    </div>
+    {% include "partials/data_freshness.html" with last_fetched=last_fetched refresh_url=request.path %}
+  </div>
+
+  {% if sprint_health %}
+  <!-- Sprint health rollup -->
+  <div class="panel p-5 mb-6">
+    <div class="flex items-baseline justify-between gap-4 mb-3 flex-wrap">
+      <div class="flex items-baseline gap-3">
+        <span class="hero-numeral is-sage" data-value>{{ sprint_health.progress_percent }}%</span>
+        <span class="text-xs text-muted">
+          {{ sprint_health.done_points }}/{{ sprint_health.total_points }} points complete
+        </span>
+      </div>
+      <p class="panel-eyebrow">Sprint Health</p>
+    </div>
+    <div class="w-full h-1.5 rounded-full overflow-hidden" style="background: var(--hairline);">
+      <div class="h-full transition-all duration-500" style="width: {{ sprint_health.progress_percent }}%; background: var(--done);"></div>
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mt-5">
+      <div>
+        <p class="hero-numeral hero-numeral-sm" data-value>{{ sprint_health.total_count }}</p>
+        <p class="text-[11px] text-muted uppercase tracking-wider mt-1">Stories</p>
+      </div>
+      <div>
+        <p class="hero-numeral hero-numeral-sm is-sage" data-value>{{ sprint_health.in_progress_count }}</p>
+        <p class="text-[11px] text-muted uppercase tracking-wider mt-1">In progress</p>
+      </div>
+      <div>
+        <p class="hero-numeral hero-numeral-sm is-review" data-value>{{ sprint_health.in_review_count }}</p>
+        <p class="text-[11px] text-muted uppercase tracking-wider mt-1">In review</p>
+      </div>
+      <div>
+        <p class="hero-numeral hero-numeral-sm {% if sprint_health.blocked_count > 0 %}is-blocked{% else %}is-muted{% endif %}" data-value>{{ sprint_health.blocked_count }}</p>
+        <p class="text-[11px] text-muted uppercase tracking-wider mt-1">Blocked</p>
+      </div>
+      <div>
+        <p class="hero-numeral hero-numeral-sm {% if sprint_health.unassigned_count > 0 %}is-gold{% else %}is-muted{% endif %}" data-value>{{ sprint_health.unassigned_count }}</p>
+        <p class="text-[11px] text-muted uppercase tracking-wider mt-1">Unassigned</p>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+  {% endif %}
+
+  {% if columns %}
+  <div class="flex gap-4 overflow-x-auto pb-4 -mx-2 px-2">
+    {% for status, issues in columns.items %}
+    <div class="flex-shrink-0 w-72">
+      <div class="panel p-3" style="background: var(--sunken);">
+        <div class="flex items-center justify-between mb-3 px-2">
+          <div class="flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full
+              {% if status == 'Done' %}bg-done
+              {% elif status == 'In Progress' %}bg-sage
+              {% elif status == 'In Review' %}bg-review
+              {% elif status == 'Blocked' %}bg-blocked
+              {% else %}bg-muted{% endif %}"></span>
+            <h3 class="text-[13px] font-medium text-heading tracking-tight">{{ status }}</h3>
+            <span class="text-xs text-faint font-mono">{{ issues|length }}</span>
+          </div>
+          {% for stat_status, stat in column_stats.items %}{% if stat_status == status %}
+          <span class="text-[11px] text-gold font-mono">{{ stat.points }}pts</span>
+          {% endif %}{% endfor %}
+        </div>
+        <div class="space-y-2">
+          {% for issue in issues %}
+          <a href="{% url 'jira_integration:issue_detail' key=issue.issue_key %}"
+             class="block panel is-hoverable p-3">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="font-mono text-xs text-sage">{{ issue.issue_key }}</span>
+              {% if issue.story_points %}
+              <span class="pill pill-sm pill-muted">{{ issue.story_points }}pts</span>
+              {% endif %}
+            </div>
+            <p class="text-sm text-body line-clamp-2 leading-snug">{{ issue.summary }}</p>
+            {% if issue.assignee %}
+            <p class="text-xs text-faint mt-2">{{ issue.assignee }}</p>
+            {% endif %}
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% elif not error_message %}
+  {% include "partials/empty_state.html" with icon="chart" title="No active sprint" message="When a sprint is active in Jira, Pace will show the board here." %}
+  {% endif %}
+</div>

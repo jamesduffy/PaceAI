@@ -1,0 +1,357 @@
+{% load tpm_tags %}
+<div id="issue-body">
+{% if error_message %}
+<div class="panel p-4 mb-5" style="background: var(--pending-soft); border-color: rgba(212,168,74,0.3);">
+  <div class="flex items-start gap-3">
+    {% include "partials/pace.html" with expression="alert" size="32" %}
+    <p class="text-sm text-pending">{{ error_message }}</p>
+  </div>
+</div>
+{% endif %}
+
+{% if issue %}
+<!-- Header -->
+<div class="mb-8">
+  <div class="flex items-center gap-3 mb-3 flex-wrap">
+    <span class="font-mono text-sage text-base">{{ issue.issue_key }}</span>
+    {% include "partials/status_badge.html" with status=issue.status element_id="status-badge-"|add:key %}
+    <!-- Transition picker (lazy loaded) -->
+    <div id="transitions-slot-{{ key }}" class="inline-flex">
+      <button type="button"
+              hx-get="{% url 'jira_integration:issue_get_transitions' key=key %}"
+              hx-target="#transitions-slot-{{ key }}"
+              hx-swap="innerHTML"
+              class="text-xs text-muted hover:text-gold transition-colors">
+        change status →
+      </button>
+    </div>
+    <span class="text-xs text-faint ml-2">{{ issue.issue_type }}</span>
+    {% if issue.priority %}
+    <span class="text-xs text-faint">· {{ issue.priority }}</span>
+    {% endif %}
+  </div>
+  <h1 class="text-heading font-serif font-normal text-[36px] leading-tight tracking-tight mb-3">{{ issue.summary }}</h1>
+  {% include "partials/data_freshness.html" with last_fetched=last_fetched refresh_url=request.path %}
+  {% if issue.labels %}
+  <div class="flex gap-1.5 mt-3 flex-wrap">
+    {% for label in issue.labels %}
+    <span class="pill pill-sm" style="background: rgba(201,139,183,0.12); color: var(--review);">{{ label }}</span>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+  <!-- Main content (left 2/3) -->
+  <div class="lg:col-span-2 space-y-5">
+
+    <!-- Description -->
+    <div id="desc-section" class="panel p-6">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="panel-eyebrow">Description</h3>
+        <button type="button" onclick="
+          document.getElementById('desc-view').classList.add('hidden');
+          document.getElementById('desc-edit').classList.remove('hidden');
+          document.getElementById('desc-edit').querySelector('textarea').focus();
+        " class="link text-xs">edit</button>
+      </div>
+      <div id="desc-view">
+        {% if issue.description %}
+        <div class="text-sm text-body whitespace-pre-wrap leading-relaxed">{{ issue.description }}</div>
+        {% else %}
+        <p class="text-sm text-faint italic">No description</p>
+        {% endif %}
+      </div>
+      <div id="desc-edit" class="hidden">
+        <form hx-post="{% url 'jira_integration:issue_apply_ai' key=key %}" hx-target="#desc-section" hx-swap="outerHTML">
+          {% csrf_token %}
+          <input type="hidden" name="fix_type" value="set_description">
+          <input type="hidden" name="return_section" value="description">
+          <textarea name="value" rows="8" class="w-full text-sm mb-2">{{ issue.description }}</textarea>
+          <div class="flex items-center gap-2">
+            <button type="submit" class="btn btn-primary btn-sm">Save to Jira</button>
+            <button type="button" onclick="
+              document.getElementById('desc-view').classList.remove('hidden');
+              document.getElementById('desc-edit').classList.add('hidden');
+            " class="btn btn-ghost btn-sm">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Acceptance Criteria -->
+    <div id="ac-section" class="panel p-6">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="panel-eyebrow">Acceptance Criteria</h3>
+        <button type="button" onclick="
+          document.getElementById('ac-view').classList.add('hidden');
+          document.getElementById('ac-edit').classList.remove('hidden');
+          document.getElementById('ac-edit').querySelector('textarea').focus();
+        " class="link text-xs">edit</button>
+      </div>
+      <div id="ac-view">
+        {% if issue.acceptance_criteria %}
+        <div class="text-sm text-body whitespace-pre-wrap leading-relaxed">{{ issue.acceptance_criteria }}</div>
+        {% else %}
+        <p class="text-sm text-faint italic">No acceptance criteria. Click <span class="text-body">edit</span> to add, or ask Pace to generate.</p>
+        {% endif %}
+      </div>
+      <div id="ac-edit" class="hidden">
+        <form hx-post="{% url 'jira_integration:issue_apply_ai' key=key %}" hx-target="#ac-section" hx-swap="outerHTML">
+          {% csrf_token %}
+          <input type="hidden" name="fix_type" value="set_ac">
+          <input type="hidden" name="return_section" value="ac">
+          <textarea name="value" rows="8" placeholder="Given / When / Then or a testable checklist…" class="w-full text-sm mb-2">{{ issue.acceptance_criteria }}</textarea>
+          <div class="flex items-center gap-2">
+            <button type="submit" class="btn btn-primary btn-sm">Save to Jira</button>
+            <button type="button" onclick="
+              document.getElementById('ac-view').classList.remove('hidden');
+              document.getElementById('ac-edit').classList.add('hidden');
+            " class="btn btn-ghost btn-sm">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Pace's Review (accent hairline panel) -->
+    <div class="panel accent-hairline overflow-hidden p-6">
+      <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+        <div class="flex items-center gap-3">
+          {% include "partials/pace.html" with expression="thinking" size="34" %}
+          <div>
+            <p class="panel-eyebrow">Ambient</p>
+            <h3 class="text-heading font-semibold text-[15px] mt-0.5">Pace's Review</h3>
+            {% if cached_review_time %}
+            <p class="text-xs text-faint mt-0.5">Last reviewed: <span class="font-mono">{{ cached_review_time|date:"Y-m-d H:i" }}</span></p>
+            {% endif %}
+          </div>
+        </div>
+        <button hx-post="{% url 'jira_integration:issue_ai_review' key=key %}"
+                hx-target="#ai-review-results"
+                hx-swap="innerHTML"
+                hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                {% if in_flight_review %}disabled title="Review already in progress"{% endif %}
+                class="btn btn-primary btn-sm">
+          {% if in_flight_review %}In progress…{% elif cached_review %}Refresh{% else %}Ask Pace to review{% endif %}
+        </button>
+      </div>
+      <div id="ai-review-results">
+        {% if in_flight_review %}
+        {% include "jira_integration/partials/ai_review_wrapper.html" with review_row=in_flight_review %}
+        {% elif cached_review %}
+        {% include "jira_integration/partials/ai_review.html" with review=cached_review review_time=cached_review_time %}
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Attachments -->
+    {% if attachments %}
+    <div class="panel p-6">
+      <h3 class="panel-eyebrow mb-4">Attachments ({{ attachments|length }})</h3>
+      {% for att in attachments %}
+      {% if att.is_image %}
+      {% if forloop.first %}<div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">{% endif %}
+        <a href="{{ att.content_url }}" target="_blank" rel="noopener" class="group block">
+          <div class="aspect-video rounded-md overflow-hidden border border-hairline group-hover:border-gold transition-colors" style="background: var(--sunken);">
+            <img src="{{ att.thumbnail_url }}" alt="{{ att.filename }}" class="w-full h-full object-cover">
+          </div>
+          <p class="text-xs text-muted mt-1.5 truncate">{{ att.filename }}</p>
+        </a>
+      {% if forloop.last %}</div>{% endif %}
+      {% endif %}
+      {% endfor %}
+      <div class="space-y-2">
+        {% for att in attachments %}
+        {% if not att.is_image %}
+        <a href="{{ att.content_url }}" target="_blank" rel="noopener"
+           class="flex items-center gap-3 p-3 rounded-md border border-hairline hover:bg-raised transition-colors" style="background: var(--sunken);">
+          <svg class="w-5 h-5 text-muted flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm text-heading truncate">{{ att.filename }}</p>
+            <p class="text-xs text-faint">{{ att.mime_type }} · {{ att.author }} · {{ att.created }}</p>
+          </div>
+        </a>
+        {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Comments -->
+    {% include "jira_integration/partials/comments_panel.html" %}
+
+    <!-- Recent activity -->
+    {% if issue.history %}
+    <div class="panel p-6">
+      <details {% if issue.history|length <= 10 %}open{% endif %}>
+        <summary class="panel-eyebrow cursor-pointer hover:text-heading transition-colors">
+          Recent activity ({{ issue.history|length }} change{{ issue.history|length|pluralize }})
+        </summary>
+        <div class="mt-4 space-y-0.5">
+          {% for entry in issue.history|slice:":15" %}
+          <div class="flex items-start gap-3 text-sm py-2 {% if not forloop.last %}border-b border-hairline{% endif %}">
+            <span class="text-xs text-faint whitespace-nowrap w-24 flex-shrink-0 font-mono">{{ entry.date|truncatechars:10 }}</span>
+            <span class="text-muted w-28 flex-shrink-0 truncate">{{ entry.author }}</span>
+            <span class="text-muted flex-1">
+              <span class="text-heading">{{ entry.field }}</span>
+              {% if entry.from_value %}<span class="text-blocked line-through">{{ entry.from_value|truncatechars:40 }}</span>{% endif %}
+              {% if entry.from_value and entry.to_value %} → {% endif %}
+              {% if entry.to_value %}<span class="text-done">{{ entry.to_value|truncatechars:40 }}</span>{% endif %}
+            </span>
+          </div>
+          {% endfor %}
+          {% if issue.history|length > 15 %}
+          <p class="text-xs text-faint pt-3">Showing 15 of {{ issue.history|length }} changes. See <a href="{{ jira_url }}" target="_blank" class="link">Jira</a> for full history.</p>
+          {% endif %}
+        </div>
+      </details>
+    </div>
+    {% endif %}
+
+  </div>
+
+  <!-- Sidebar (right 1/3) -->
+  <div class="space-y-5">
+
+    <div class="panel p-5">
+      <h3 class="panel-eyebrow mb-4">Details</h3>
+      <dl class="space-y-4">
+
+        <!-- Story Points -->
+        <div>
+          <dt class="text-xs text-muted mb-1.5">Story Points</dt>
+          <dd>
+            <div id="field-points">
+              <form hx-post="{% url 'jira_integration:issue_update' key=key %}" hx-target="#field-points-result" hx-swap="innerHTML" class="flex gap-2">
+                {% csrf_token %}
+                <input type="hidden" name="field" value="story_points">
+                <input type="number" name="value" value="{{ issue.story_points|default:'' }}" min="0" max="21" step="1" class="w-20 text-sm">
+                <button type="submit" class="btn btn-secondary btn-sm">Save</button>
+              </form>
+              <div id="field-points-result" class="mt-1"></div>
+            </div>
+          </dd>
+        </div>
+
+        <!-- Assignee -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <dt class="text-xs text-muted">Assignee</dt>
+            <button type="button" onclick="
+              document.getElementById('assignee-view-{{ key }}').classList.add('hidden');
+              document.getElementById('assignee-edit-{{ key }}').classList.remove('hidden');
+              document.getElementById('assignee-edit-{{ key }}').querySelector('input[name=q]').focus();
+            " class="link text-xs">edit</button>
+          </div>
+          <dd>
+            <div id="assignee-view-{{ key }}" class="text-sm text-body">
+              {{ issue.assignee|default:"Unassigned" }}
+            </div>
+            <div id="assignee-edit-{{ key }}" class="hidden">
+              <input type="text" name="q" placeholder="Search users…"
+                     hx-get="{% url 'jira_integration:issue_assignee_search' key=key %}"
+                     hx-trigger="keyup changed delay:300ms"
+                     hx-target="#assignee-search-results-{{ key }}"
+                     class="w-full text-sm mb-2">
+              <div id="assignee-search-results-{{ key }}"></div>
+              <button type="button" onclick="
+                document.getElementById('assignee-view-{{ key }}').classList.remove('hidden');
+                document.getElementById('assignee-edit-{{ key }}').classList.add('hidden');
+              " class="text-xs text-muted hover:text-heading mt-1">cancel</button>
+            </div>
+            <div id="field-assignee-result-{{ key }}" class="mt-1"></div>
+          </dd>
+        </div>
+
+        <!-- Reporter -->
+        <div>
+          <dt class="text-xs text-muted">Reporter</dt>
+          <dd class="text-sm text-body mt-1.5">{{ issue.reporter|default:"—" }}</dd>
+        </div>
+
+        <!-- Epic -->
+        <div>
+          <dt class="text-xs text-muted mb-1.5">Epic</dt>
+          <dd id="field-epic-{{ key }}">
+            <form hx-post="{% url 'jira_integration:issue_update' key=key %}" hx-target="#field-epic-result-{{ key }}" hx-swap="innerHTML" class="flex gap-2 items-center">
+              {% csrf_token %}
+              <input type="hidden" name="field" value="epic_key">
+              <input type="text" name="value" value="{{ issue.epic_key|default:'' }}" placeholder="PL-123" class="flex-1 text-sm font-mono">
+              <button type="submit" class="btn btn-secondary btn-sm">Save</button>
+            </form>
+            {% if issue.epic_key %}
+            <p class="text-xs text-muted mt-1.5">
+              <a href="{% url 'jira_integration:issue_detail' key=issue.epic_key %}" class="link font-mono">{{ issue.epic_key }}</a>
+              {% if issue.epic_summary %} · {{ issue.epic_summary|truncatechars:40 }}{% endif %}
+            </p>
+            {% endif %}
+            <div id="field-epic-result-{{ key }}" class="mt-1"></div>
+          </dd>
+        </div>
+
+        <!-- Sprint -->
+        <div>
+          <dt class="text-xs text-muted">Sprint</dt>
+          <dd class="text-sm text-body mt-1.5">{{ issue.sprint_name|default:"None" }}</dd>
+        </div>
+
+        <!-- Service -->
+        <div>
+          <dt class="text-xs text-muted mb-1.5">Service</dt>
+          <dd id="field-service-{{ key }}">
+            <form hx-post="{% url 'jira_integration:issue_update' key=key %}" hx-target="#field-service-result-{{ key }}" hx-swap="innerHTML" class="flex gap-2 items-center">
+              {% csrf_token %}
+              <input type="hidden" name="field" value="service">
+              <select name="value" class="flex-1 text-sm">
+                <option value="" {% if not issue.service_field %}selected{% endif %}>— not set —</option>
+                {% for svc in service_values %}
+                <option value="{{ svc }}" {% if issue.service_field == svc %}selected{% endif %}>{{ svc }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-secondary btn-sm">Save</button>
+            </form>
+            <div id="field-service-result-{{ key }}" class="mt-1"></div>
+          </dd>
+        </div>
+
+        <!-- Priority -->
+        <div>
+          <dt class="text-xs text-muted">Priority</dt>
+          <dd class="text-sm text-body mt-1.5">{{ issue.priority|default:"—" }}</dd>
+        </div>
+
+      </dl>
+    </div>
+
+    <!-- Dates -->
+    <div class="panel p-5">
+      <dl class="space-y-3">
+        <div>
+          <dt class="text-xs text-muted">Created</dt>
+          <dd class="text-sm text-body font-mono mt-1">{{ issue.created|truncatechars:10 }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-muted">Updated</dt>
+          <dd class="text-sm text-body font-mono mt-1">{{ issue.updated|truncatechars:10 }}</dd>
+        </div>
+      </dl>
+    </div>
+
+    {% if jira_url %}
+    <a href="{{ jira_url }}" target="_blank" rel="noopener" class="btn btn-secondary w-full">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+      View in Jira
+    </a>
+    {% endif %}
+
+  </div>
+
+</div>
+
+{% elif not error_message %}
+<div class="panel p-8 text-center">
+  <p class="text-sm text-muted">Could not load issue <span class="font-mono">{{ key }}</span>.</p>
+</div>
+{% endif %}
+</div>

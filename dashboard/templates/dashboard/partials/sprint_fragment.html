@@ -1,0 +1,65 @@
+{% comment %}
+Replaces #sprint-kpi-tile with the sprint progress KPI, and uses an OOB swap
+to populate #sprint-detail-bar with the full breakdown.
+{% endcomment %}
+<div id="sprint-kpi-tile">
+  <div class="panel is-hoverable p-5">
+    <p class="panel-eyebrow">Sprint Progress</p>
+    {% if sprint %}
+    <div class="flex items-baseline gap-3 mt-2.5">
+      <span class="hero-numeral is-sage" data-value>{{ sprint.progress_percent }}%</span>
+      {% if sprint.days_remaining is not None %}
+      <span class="text-xs text-muted">· {{ sprint.days_remaining }}d left</span>
+      {% endif %}
+    </div>
+    <div class="mt-3 h-1 w-full rounded-full overflow-hidden" style="background: var(--hairline);">
+      <div class="h-full transition-all" style="width: {{ sprint.progress_percent }}%; background: var(--sage); transition-duration: 600ms;"></div>
+    </div>
+    <p class="text-xs text-muted mt-2.5">{{ sprint.done_count }} of {{ sprint.issue_count }} done</p>
+    {% else %}
+    <p class="hero-numeral is-muted mt-2.5">—</p>
+    <p class="text-xs text-faint mt-2">No active sprint</p>
+    {% endif %}
+  </div>
+</div>
+
+<div id="sprint-detail-bar" hx-swap-oob="true">
+  {% if sprint %}
+  <section class="panel p-5 mb-8">
+    <div class="flex items-start justify-between gap-4 mb-4">
+      <div class="min-w-0">
+        <p class="panel-eyebrow">Current Sprint</p>
+        <h3 class="text-heading font-semibold text-base mt-0.5 truncate">{{ sprint.sprint_name }}</h3>
+        {% if sprint.sprint_goal %}<p class="text-sm text-muted mt-1 leading-relaxed">{{ sprint.sprint_goal }}</p>{% endif %}
+      </div>
+      <a href="{% url 'jira_integration:sprint' %}" class="link text-xs font-medium flex-shrink-0">open board →</a>
+    </div>
+
+    {% if sprint.total_points > 0 %}
+    <div class="w-full h-1.5 flex rounded-full overflow-hidden" style="background: var(--hairline);">
+      <div style="width: {% widthratio sprint.completed_points sprint.total_points 100 %}%; background: var(--done);" class="h-full transition-all duration-500"></div>
+      <div style="width: {% widthratio sprint.in_progress_points sprint.total_points 100 %}%; background: var(--sage);" class="h-full transition-all duration-500"></div>
+    </div>
+    {% endif %}
+
+    <div class="grid grid-cols-4 gap-4 mt-5">
+      <div>
+        <p class="hero-numeral hero-numeral-sm is-muted" data-value>{{ sprint.to_do_points }}</p>
+        <p class="text-[11px] text-muted uppercase tracking-wider mt-1">To Do</p>
+      </div>
+      <div>
+        <p class="hero-numeral hero-numeral-sm is-sage" data-value>{{ sprint.in_progress_points }}</p>
+        <p class="text-[11px] text-muted uppercase tracking-wider mt-1">In Progress</p>
+      </div>
+      <div>
+        <p class="hero-numeral hero-numeral-sm is-done" data-value>{{ sprint.completed_points }}</p>
+        <p class="text-[11px] text-muted uppercase tracking-wider mt-1">Done</p>
+      </div>
+      <div>
+        <p class="hero-numeral hero-numeral-sm" data-value>{{ sprint.issue_count }}</p>
+        <p class="text-[11px] text-muted uppercase tracking-wider mt-1">Issues</p>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+</div>

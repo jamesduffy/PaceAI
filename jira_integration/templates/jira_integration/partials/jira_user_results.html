@@ -1,0 +1,44 @@
+{% if users %}
+<div class="divide-y divide-hairline">
+  {% for user in users %}
+  <div class="flex items-center justify-between py-3">
+    <div class="flex items-center gap-3">
+      {% if user.avatar_url %}
+      <img src="{{ user.avatar_url }}" class="w-8 h-8 rounded-full" alt="">
+      {% else %}
+      <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium text-muted" style="background: var(--sunken);">
+        {{ user.display_name|first|upper }}
+      </div>
+      {% endif %}
+      <div>
+        <p class="text-sm font-medium text-heading">{{ user.display_name }}</p>
+        {% if user.email %}
+        <p class="text-xs text-muted">{{ user.email }}</p>
+        {% endif %}
+      </div>
+    </div>
+    <div>
+      {% if user.already_added %}
+      <span class="inline-flex items-center gap-1 text-xs text-done">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        On team
+      </span>
+      {% else %}
+      <form method="post" action="{% url 'jira_integration:team_member_add' %}" hx-boost="false">
+        {% csrf_token %}
+        <input type="hidden" name="name" value="{{ user.display_name }}">
+        <input type="hidden" name="jira_account_id" value="{{ user.account_id }}">
+        <input type="hidden" name="email" value="{{ user.email }}">
+        <button type="submit" class="btn btn-primary btn-sm">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+          Add to Team
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<p class="text-xs text-muted py-2">No Jira users found for "{{ query }}".</p>
+{% endif %}

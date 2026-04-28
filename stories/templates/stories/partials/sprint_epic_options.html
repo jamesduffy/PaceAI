@@ -1,0 +1,20 @@
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+  <div>
+    <label for="epic_key" class="block text-xs text-muted mb-1.5">Epic (optional)</label>
+    <select name="epic_key" id="epic_key" class="w-full text-sm">
+      <option value="">No epic / decide later</option>
+      {% for epic in epics %}
+      <option value="{{ epic.key }}">{{ epic.key }} — {{ epic.summary|truncatechars:60 }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="sprint_id" class="block text-xs text-muted mb-1.5">Sprint (optional)</label>
+    <select name="sprint_id" id="sprint_id" class="w-full text-sm">
+      <option value="">Backlog</option>
+      {% for sprint in sprints %}
+      <option value="{{ sprint.id }}">{{ sprint.name }}{% if sprint.state == "active" %} (Active){% endif %}</option>
+      {% endfor %}
+    </select>
+  </div>
+</div>

@@ -1,0 +1,25 @@
+{% comment %}
+Command palette — cmd/ctrl-K keyboard-activated overlay.
+
+Fuzzy-searches a hardcoded list of app destinations and navigates
+to the selected page on Enter. Rendered once per page near the end
+of <body>; opened + closed via JS in base.html.
+{% endcomment %}
+<div id="command-palette" class="cmd-palette hidden" role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="cmd-backdrop" data-cmd-close></div>
+  <div class="cmd-sheet">
+    <div class="cmd-search">
+      <svg class="cmd-search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+      </svg>
+      <input id="cmd-input" type="text" placeholder="Jump to&hellip;" autocomplete="off" spellcheck="false" aria-label="Search destinations">
+      <kbd class="kbd">esc</kbd>
+    </div>
+    <ul id="cmd-results" class="cmd-results" role="listbox"></ul>
+    <div class="cmd-footer">
+      <span><kbd class="kbd">&uarr;</kbd><kbd class="kbd">&darr;</kbd> navigate</span>
+      <span><kbd class="kbd">&crarr;</kbd> open</span>
+      <span><kbd class="kbd">esc</kbd> close</span>
+    </div>
+  </div>
+</div>

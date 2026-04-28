@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% load tpm_tags %}
+{% block title %}Sprint planning - PaceAI{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <p class="panel-eyebrow mb-1">Planning</p>
+  <h1 class="text-heading font-semibold text-2xl tracking-tight">Sprint planning</h1>
+  <p class="mt-1 text-sm text-muted">One surface for capacity, backlog, and Pace's recommendations.</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+  <!-- Left column (2/3) — capacity + backlog -->
+  <div class="lg:col-span-2 space-y-6">
+
+    <!-- Team workload summary -->
+    <section class="panel p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-heading font-semibold text-[15px]">Team workload</h3>
+        <a href="{% url 'jira_integration:team_workload' %}" class="text-xs text-sage hover:text-gold transition-colors">Full view &rarr;</a>
+      </div>
+      {% url 'jira_integration:team_workload_fragment' as team_workload_url %}
+      <div hx-get="{{ team_workload_url }}"
+           hx-trigger="load"
+           hx-swap="innerHTML">
+        {% include "partials/pace_fetching.html" with text="Pace is counting heads..." size="sm" %}
+      </div>
+    </section>
+
+    <!-- Backlog analysis -->
+    <section class="panel p-5">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-heading font-semibold text-[15px]">Backlog analysis</h3>
+          {% if latest_backlog %}
+          <p class="text-xs text-faint">Last run {{ latest_backlog.completed_at|timeago }}</p>
+          {% endif %}
+        </div>
+        <form method="post" action="{% url 'stories:backlog_review' %}" hx-boost="false">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary btn-sm">
+            {% include "partials/pace.html" with expression="thinking" size="16" static=1 %}
+            {% if latest_backlog %}Run again{% else %}Analyze backlog{% endif %}
+          </button>
+        </form>
+      </div>
+
+      {% if latest_backlog_running %}
+      <div class="panel p-4 text-sm text-pending" style="background: var(--pending-soft);">
+        Pace is currently analyzing the backlog — <a href="{% url 'stories:audit_detail' pk=latest_backlog_running.pk %}" class="underline">watch progress &rarr;</a>
+      </div>
+      {% elif latest_backlog %}
+      <div class="space-y-3">
+        {% with results=latest_backlog.result_json %}
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+          <div class="rounded-md p-2.5" style="background: var(--sunken);">
+            <div class="panel-eyebrow">Backlog</div>
+            <div class="text-lg font-semibold text-heading">{{ results.total|default:0 }}</div>
+          </div>
+          <div class="rounded-md p-2.5" style="background: var(--sunken);">
+            <div class="panel-eyebrow">Ready</div>
+            <div class="text-lg font-semibold text-done">{{ results.ready|default:0 }}</div>
+          </div>
+          <div class="rounded-md p-2.5" style="background: var(--sunken);">
+            <div class="panel-eyebrow">Needs work</div>
+            <div class="text-lg font-semibold text-pending">{{ results.needs_work|default:0 }}</div>
+          </div>
+          <div class="rounded-md p-2.5" style="background: var(--sunken);">
+            <div class="panel-eyebrow">Status issues</div>
+            <div class="text-lg font-semibold {% if results.status_issue_count > 0 %}text-blocked{% else %}text-done{% endif %}">{{ results.status_issue_count|default:0 }}</div>
+          </div>
+        </div>
+        {% if results.ai_analysis.summary %}
+        <div class="p-3 rounded-md text-sm text-body border border-hairline" style="background: var(--sage-soft);">
+          <span class="font-semibold text-heading">Pace:</span> {{ results.ai_analysis.summary }}
+        </div>
+        {% endif %}
+        <a href="{% url 'stories:audit_detail' pk=latest_backlog.pk %}"
+           class="inline-flex items-center text-xs font-medium text-sage hover:text-gold transition-colors">
+          See full analysis &rarr;
+        </a>
+        {% endwith %}
+      </div>
+      {% else %}
+      <p class="text-sm text-muted">No backlog analysis yet. Click "Analyze backlog" to start.</p>
+      {% endif %}
+    </section>
+
+  </div>
+
+  <!-- Right column (1/3) — capacity insights -->
+  <div class="space-y-6">
+    <section class="panel p-5 relative overflow-hidden">
+      <div class="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-gold via-sage to-gold"></div>
+      <div class="flex items-center gap-2 mb-3">
+        {% include "partials/pace.html" with expression="thinking" size="28" static=1 %}
+        <div>
+          <h3 class="text-heading font-semibold text-[15px]">Capacity recommendations</h3>
+          {% if latest_capacity %}
+          <p class="text-xs text-faint">{{ latest_capacity.completed_at|timeago }}</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div id="capacity-slot">
+        {% if latest_capacity %}
+          {% include "jira_integration/partials/capacity_wrapper.html" with insight=latest_capacity %}
+        {% else %}
+          <p class="text-sm text-muted mb-3">No capacity analysis yet.</p>
+        {% endif %}
+      </div>
+
+      <button hx-post="{% url 'jira_integration:capacity_insights' %}"
+              hx-target="#capacity-slot"
+              hx-swap="innerHTML"
+              hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+              class="btn btn-secondary btn-sm mt-3 w-full justify-center">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        {% if latest_capacity %}Regenerate{% else %}Analyze capacity{% endif %}
+      </button>
+    </section>
+
+    <!-- Quick links -->
+    <section class="panel p-5">
+      <h3 class="text-heading font-semibold text-[15px] mb-3">Jump to</h3>
+      <div class="space-y-1 text-sm">
+        <a href="{% url 'stories:review' %}" class="block px-2 py-1 rounded-md text-body hover:bg-raised/40 hover:text-gold transition-colors">Story quality audit</a>
+        <a href="{% url 'jira_integration:sprint' %}" class="block px-2 py-1 rounded-md text-body hover:bg-raised/40 hover:text-gold transition-colors">Sprint board</a>
+        <a href="{% url 'jira_integration:epic_list' %}" class="block px-2 py-1 rounded-md text-body hover:bg-raised/40 hover:text-gold transition-colors">Epic tracker</a>
+        <a href="{% url 'stories:create_story' %}" class="block px-2 py-1 rounded-md text-body hover:bg-raised/40 hover:text-gold transition-colors">Create story</a>
+      </div>
+    </section>
+  </div>
+
+</div>
+{% endblock %}

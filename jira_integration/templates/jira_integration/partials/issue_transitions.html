@@ -1,0 +1,22 @@
+{% comment %}
+Transition picker for an issue. Loaded on demand via HTMX. Submitting posts
+to issue_transition and swaps the status badge with the new status.
+{% endcomment %}
+<form hx-post="{% url 'jira_integration:issue_transition' key=key %}"
+      hx-target="#status-badge-{{ key }}"
+      hx-swap="outerHTML"
+      class="inline-flex items-center gap-2">
+  {% csrf_token %}
+  <select name="transition_id"
+          onchange="this.form.querySelector('[name=transition_name]').value = this.options[this.selectedIndex].text"
+          class="text-xs py-1 pr-8">
+    <option value="">Move to&hellip;</option>
+    {% for t in transitions %}
+    <option value="{{ t.id }}">{{ t.name }}</option>
+    {% endfor %}
+  </select>
+  <input type="hidden" name="transition_name" value="">
+  <button type="submit" class="btn btn-secondary btn-sm">
+    Update
+  </button>
+</form>

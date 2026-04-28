@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load tpm_tags %}
+{% block title %}Sprint Board — Pace{% endblock %}
+{% block container_class %}max-w-full{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex items-center justify-between">
+  <div>
+    <p class="panel-eyebrow mb-1">Jira</p>
+    <h1 class="text-heading font-semibold text-2xl tracking-tight">Sprint board</h1>
+  </div>
+</div>
+
+{% url 'jira_integration:sprint_board_fragment' as sprint_board_url %}
+<div id="sprint-board-body"
+     hx-get="{% propagate_refresh sprint_board_url %}"
+     hx-trigger="load"
+     hx-swap="outerHTML">
+  <div class="panel p-10">
+    {% include "partials/pace_fetching.html" with text="Pace is rounding up the sprint..." %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Run Standup — {{ standup.date }}{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <a href="{% url 'standups:list' %}" class="text-sm text-muted hover:text-heading transition-colors">&larr; Back to Standups</a>
+</div>
+
+<div class="flex items-center justify-between mb-8">
+  <div>
+    <p class="panel-eyebrow mb-1">Standup</p>
+    <h1 class="text-heading font-semibold text-2xl tracking-tight">Run Standup &mdash; {{ standup.date }}</h1>
+    {% if sprint_name %}
+    <p class="mt-1 text-sm text-muted">{{ sprint_name }}</p>
+    {% endif %}
+  </div>
+  <form method="post" action="{% url 'standups:finish_standup' pk=standup.pk %}" hx-boost="false">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary">
+      Finish Standup
+    </button>
+  </form>
+</div>
+
+<!-- Generic standup notes (discussion, blockers, KTLO, story ideas) -->
+<div class="panel overflow-hidden mb-6">
+  <div class="px-6 py-4 flex items-center justify-between" style="background: var(--sunken);">
+    <div>
+      <p class="panel-eyebrow mb-1">Discussion</p>
+      <h2 class="text-heading font-semibold text-lg">General notes &amp; non-sprint items</h2>
+      <p class="text-xs text-muted mt-1">Pace will catch anything that isn't tied to a sprint ticket — ideas, blockers, KTLO work. Promote to a story or action item when you're ready.</p>
+    </div>
+  </div>
+
+  <div id="standup-notes" class="divide-y divide-hairline">
+    {% for note in notes %}
+      {% include "standups/partials/note_row.html" with standup=standup note=note %}
+    {% empty %}
+      <div id="standup-notes-empty" class="px-6 py-6 text-center text-sm text-muted">
+        Nothing captured yet. Add a general note below.
+      </div>
+    {% endfor %}
+  </div>
+
+  <form hx-post="{% url 'standups:add_note' pk=standup.pk %}"
+        hx-target="#standup-notes"
+        hx-swap="beforeend"
+        hx-on::after-request="if(event.detail.successful){this.reset(); var e=document.getElementById('standup-notes-empty'); if(e){e.remove();}}"
+        class="px-6 py-4 border-t border-hairline"
+        style="background: var(--panel);">
+    {% csrf_token %}
+    <div class="grid grid-cols-1 md:grid-cols-[1fr_180px_180px] gap-3 mb-3">
+      <input type="text" name="text" placeholder="What came up?" class="w-full" required>
+      <input type="text" name="person_name" placeholder="Raised by (optional)" class="w-full">
+      <select name="category" class="w-full">
+        <option value="discussion">Discussion</option>
+        <option value="story_idea">Story idea</option>
+        <option value="ktlo">KTLO / Ops</option>
+        <option value="blocker">Blocker</option>
+      </select>
+    </div>
+    <div class="flex justify-end">
+      <button type="submit" class="btn btn-primary btn-sm">Add note</button>
+    </div>
+  </form>
+</div>
+
+{% if not team_data %}
+<div class="panel p-6 text-center">
+  <p class="text-sm text-muted">No active sprint found or no issues in the current sprint.</p>
+</div>
+{% endif %}
+
+{% for member in team_data %}
+<div class="mb-4">
+  <div class="panel overflow-hidden">
+    <!-- Team member header (click to expand) -->
+    <button
+      type="button"
+      class="w-full px-6 py-4 flex items-center justify-between hover:bg-raised/40 transition-colors"
+      style="background: var(--sunken);"
+      onclick="var body = document.getElementById('member-{{ forloop.counter }}'); body.classList.toggle('hidden'); this.querySelector('.chevron').classList.toggle('rotate-180');"
+    >
+      <div class="flex items-center gap-3 flex-wrap">
+        <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium text-sage" style="background: var(--sage-soft);">
+          {{ member.name|first|upper }}
+        </div>
+        <span class="text-lg font-semibold text-heading">{{ member.name }}</span>
+        <span class="text-sm text-muted">&middot; {{ member.issues|length }} stor{{ member.issues|length|pluralize:"y,ies" }}</span>
+
+        <!-- Points by status -->
+        <span class="text-sm text-faint">/</span>
+        <span class="text-sm text-muted">Points:</span>
+        {% for sp in member.points_by_status %}
+        <span class="pill pill-sm
+          {% if sp.status == 'Done' %}pill-done
+          {% elif sp.status == 'In Progress' %}pill-progress
+          {% elif sp.status == 'In Review' %}pill-review
+          {% elif sp.status == 'To Do' %}pill-muted
+          {% elif sp.status == 'Blocked' %}pill-blocked
+          {% else %}pill-muted{% endif %}">
+          {{ sp.points }} {{ sp.status|lower }}
+        </span>
+        {% endfor %}
+      </div>
+      <svg class="w-5 h-5 text-muted chevron transition-transform flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+      </svg>
+    </button>
+
+    <!-- Stories for this team member (collapsed by default) -->
+    <div id="member-{{ forloop.counter }}" class="divide-y divide-hairline hidden">
+      {% for issue in member.issues %}
+      <div class="px-6 py-4">
+        <!-- Issue header row -->
+        <div class="flex items-start justify-between mb-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <a href="{% url 'jira_integration:issue_detail' key=issue.issue_key %}" class="text-sm font-mono font-medium text-sage hover:text-gold transition-colors">{{ issue.issue_key }}</a>
+            <span class="text-sm text-heading">{{ issue.summary }}</span>
+            {% if issue.story_points %}
+            <span class="text-xs text-faint">{{ issue.story_points }} pts</span>
+            {% endif %}
+          </div>
+          <div id="status-{{ issue.issue_key }}">
+            {% include "partials/status_badge.html" with status=issue.status size="sm" %}
+          </div>
+        </div>
+
+        <!-- Comment area -->
+        <div id="comment-area-{{ issue.issue_key }}" class="mt-3">
+          {% if issue.comment_posted %}
+          <div class="flex items-center gap-2 text-sm text-done py-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg> Comment posted
+          </div>
+          {% else %}
+          <form hx-post="{% url 'standups:post_comment' pk=standup.pk issue_key=issue.issue_key %}"
+                hx-target="#comment-area-{{ issue.issue_key }}"
+                hx-swap="innerHTML"
+                hx-indicator="#spinner-{{ issue.issue_key }}">
+            {% csrf_token %}
+            <input type="hidden" name="person_name" value="{{ member.name }}">
+            <textarea name="comment" rows="2" placeholder="Enter standup update for {{ issue.issue_key }}..."
+              class="w-full mb-2"></textarea>
+            <div class="flex items-center gap-3">
+              <button type="submit" class="btn btn-primary btn-sm">
+                Post Comment
+              </button>
+              <span id="spinner-{{ issue.issue_key }}" class="htmx-indicator text-xs text-muted">Posting...</span>
+            </div>
+          </form>
+          {% endif %}
+        </div>
+
+        <!-- Status transition -->
+        <div class="mt-3" id="transition-area-{{ issue.issue_key }}">
+          <button
+            type="button"
+            hx-get="{% url 'standups:get_transitions' pk=standup.pk issue_key=issue.issue_key %}"
+            hx-target="#transition-area-{{ issue.issue_key }}"
+            hx-swap="innerHTML"
+            class="text-xs text-muted hover:text-heading transition-colors underline"
+          >Change Status</button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

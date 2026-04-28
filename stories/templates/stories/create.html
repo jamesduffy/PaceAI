@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Create story - PaceAI{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+  <div class="flex items-center justify-between">
+    <div>
+      <p class="panel-eyebrow mb-1">Story</p>
+      <h1 class="text-heading font-semibold text-2xl tracking-tight">Create story</h1>
+      <p class="mt-1 text-sm text-muted">Describe what you need — Pace will draft the story for you to review and edit</p>
+    </div>
+    <a href="{% url 'stories:review' %}" class="text-sm text-sage hover:text-gold transition-colors">Story quality audit</a>
+  </div>
+</div>
+
+<!-- Phase 1: Describe -->
+<div class="panel p-6 mb-6">
+  <h3 class="text-heading font-semibold text-[15px] mb-4">What do you need?</h3>
+  <form hx-post="{% url 'stories:draft_story' %}"
+        hx-target="#draft-result"
+        hx-swap="innerHTML"
+        hx-indicator="#draft-loading"
+        id="draft-form">
+    {% csrf_token %}
+    {% if source_standup_note_id %}
+    <input type="hidden" name="source_standup_note_id" value="{{ source_standup_note_id }}">
+    {% endif %}
+
+    <div class="mb-4">
+      <label for="rough_description" class="block text-sm font-medium text-body mb-1">Describe the work</label>
+      <textarea name="rough_description" id="rough_description" rows="4"
+                placeholder="e.g. I need a shared Claude review GitHub Action workflow that teams can drop into their repos. It should use the claude-code-action, trigger on PRs and comments, and use an org-level Anthropic API key."
+                class="w-full">{{ prefill_description }}</textarea>
+    </div>
+
+    <div id="sprint-epic-options"
+         hx-get="{% url 'stories:sprint_epic_options_fragment' %}"
+         hx-trigger="load"
+         hx-swap="innerHTML"
+         aria-busy="true"
+         data-loading="1">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+        <div>
+          <label class="block text-sm font-medium text-body mb-1">
+            Epic (optional)
+            <span class="inline-flex items-center gap-1.5 ml-1 text-[11px] text-faint align-middle">
+              <span class="dots-loader"><span></span><span></span><span></span></span>
+              <span>loading…</span>
+            </span>
+          </label>
+          <select disabled aria-busy="true" class="w-full text-faint">
+            <option>Loading…</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-body mb-1">
+            Sprint (optional)
+            <span class="inline-flex items-center gap-1.5 ml-1 text-[11px] text-faint align-middle">
+              <span class="dots-loader"><span></span><span></span><span></span></span>
+              <span>loading…</span>
+            </span>
+          </label>
+          <select disabled aria-busy="true" class="w-full text-faint">
+            <option>Loading…</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-end">
+      <button type="submit" id="draft-btn" class="btn btn-primary disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+        Draft with Pace
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Loading template (hidden, cloned into result area during fetch) -->
+<template id="draft-loading-tpl">
+  {% include "partials/pace_fetching.html" with text="Pace is herding the words..." %}
+</template>
+
+<!-- Phase 2: Review & Edit (populated by HTMX — loading gets replaced with results) -->
+<div id="draft-result"></div>
+
+<script>
+(function () {
+  // Re-enable the submit button only once the sprint/epic options load —
+  // stops the user from submitting before the backing selects exist.
+  var optsContainer = document.getElementById('sprint-epic-options');
+  var draftBtn = document.getElementById('draft-btn');
+  if (optsContainer && draftBtn) {
+    optsContainer.addEventListener('htmx:afterSwap', function () {
+      optsContainer.removeAttribute('aria-busy');
+      optsContainer.removeAttribute('data-loading');
+      draftBtn.disabled = false;
+    });
+    // If the options fetch fails, still allow the user to submit so they
+    // can fall back to "No epic / Backlog".
+    optsContainer.addEventListener('htmx:responseError', function () {
+      draftBtn.disabled = false;
+    });
+  }
+})();
+
+document.getElementById('draft-form').addEventListener('htmx:beforeRequest', function() {
+  var btn = document.getElementById('draft-btn');
+  if (btn) btn.disabled = true;
+  // Clone loading template into result area
+  var target = document.getElementById('draft-result');
+  var tpl = document.getElementById('draft-loading-tpl');
+  if (target && tpl) target.innerHTML = tpl.innerHTML;
+});
+document.getElementById('draft-form').addEventListener('htmx:afterRequest', function() {
+  var btn = document.getElementById('draft-btn');
+  if (btn) btn.disabled = false;
+});
+</script>
+{% endblock %}

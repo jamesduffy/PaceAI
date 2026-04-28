@@ -1,0 +1,15 @@
+{% comment %}
+Keyboard shortcut hint — small pill showing a key or key combo.
+
+Usage:
+  {% include "partials/kbd_hint.html" with keys="⌘K" %}
+  {% include "partials/kbd_hint.html" with keys="R" label="refresh" %}
+
+Params:
+  keys  — the key combo to render (required)
+  label — optional caption before the key
+{% endcomment %}
+<span class="inline-flex items-center gap-1.5 text-xs text-faint">
+  {% if label %}<span>{{ label }}</span>{% endif %}
+  <kbd class="kbd">{{ keys }}</kbd>
+</span>

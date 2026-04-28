@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Run a retrospective — Pace{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+  <p class="panel-eyebrow mb-1">Reports</p>
+  <h1 class="text-heading font-semibold text-2xl tracking-tight flex items-center gap-2">
+    {% include "partials/pace.html" with expression="thinking" size="32" %} Run a retrospective
+  </h1>
+  <p class="mt-1 text-sm text-muted">Paste a transcript or jot bullets — Pace will cluster themes, find cross-cutting observations, and surface concrete next steps.</p>
+</div>
+
+<div class="panel p-6">
+  <form method="post">
+    {% csrf_token %}
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+      <div>
+        <label for="retro-kind" class="block text-sm font-medium text-body mb-1">Kind</label>
+        <select id="retro-kind" name="kind" class="w-full">
+          {% for value, label in kind_choices %}
+          <option value="{{ value }}"{% if value == "sprint" %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="retro-date" class="block text-sm font-medium text-body mb-1">Date</label>
+        <input type="date" id="retro-date" name="date" value="{{ default_date }}" class="w-full">
+      </div>
+      <div>
+        <label for="retro-title" class="block text-sm font-medium text-body mb-1">Title <span class="text-faint">(optional)</span></label>
+        <input type="text" id="retro-title" name="title" placeholder="e.g. Sprint 42 retro" class="w-full">
+      </div>
+    </div>
+
+    <div class="mb-6">
+      <label class="block text-sm font-medium text-body mb-1">Participants</label>
+      {% if team_members %}
+      <p class="text-xs text-muted mb-2">Pick who was in the room.</p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-64 overflow-y-auto p-3 rounded-lg bg-raised border border-hairline mb-3">
+        {% for name in team_members %}
+        <label class="inline-flex items-center gap-2 text-sm px-2 py-1.5 rounded-md hover:bg-panel transition-colors cursor-pointer">
+          <input type="checkbox" name="team_member_names" value="{{ name }}" class="w-3.5 h-3.5">
+          <span>{{ name }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      <label for="retro-participants" class="block text-xs font-medium text-body mb-1">Others <span class="text-faint">(comma-separated)</span></label>
+      <input type="text" id="retro-participants" name="participants" placeholder="Add anyone not on the roster" class="w-full">
+      {% else %}
+      <input type="text" id="retro-participants" name="participants" placeholder="Alice, Bob, Carol" class="w-full">
+      <p class="mt-1 text-xs text-muted">Pace only knows the team members you've added to the roster. <a href="{% url 'jira_integration:team_members' %}" class="link">Add some there</a> and he'll offer a tidy picker.</p>
+      {% endif %}
+    </div>
+
+    <div class="mb-6">
+      <label for="retro-transcript" class="block text-sm font-medium text-body mb-1">Transcript <span class="text-faint">(optional — paste from Teams / Zoom / etc.)</span></label>
+      <textarea id="retro-transcript" name="raw_transcript" rows="8" placeholder="Paste a retro transcript here…" class="w-full font-mono text-xs"></textarea>
+    </div>
+
+    <div class="mb-6">
+      <label for="retro-notes" class="block text-sm font-medium text-body mb-1">Discussion notes <span class="text-faint">(optional — bullets, doc excerpt, etc.)</span></label>
+      <textarea id="retro-notes" name="discussion_notes" rows="6" placeholder="- Went well: …&#10;- Didn't: …&#10;- Next time: …" class="w-full"></textarea>
+      <p class="mt-1 text-xs text-faint">Pace needs at least one of transcript or notes. Transcript wins when both are present.</p>
+    </div>
+
+    <div class="flex justify-end gap-3">
+      <a href="{% url 'retros:list' %}" class="btn btn-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">
+        {% include "partials/pace.html" with expression="happy" size="18" static=1 %}
+        Analyze retro
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% load tpm_tags %}
+{% comment %}
+Comments panel for the issue detail page. Rendered inline on initial load
+and swapped back in whenever a new comment is posted via HTMX.
+{% endcomment %}
+<div id="comments-panel" class="panel p-6">
+  <h3 class="panel-eyebrow mb-4">Comments{% if comments %} ({{ comments|length }}){% endif %}</h3>
+
+  {% if comments %}
+  <div class="space-y-4 mb-6">
+    {% for comment in comments %}
+    <div class="border-l-2 border-hairline pl-4">
+      <div class="flex items-center gap-2 mb-1">
+        <span class="text-sm font-medium text-heading">{{ comment.author }}</span>
+        <span class="text-xs text-muted" title="{{ comment.created_dt|isoformat }}">
+          {{ comment.created_dt|isoformat }}
+          <span class="text-faint">&middot; {{ comment.created_dt|timeago }}</span>
+        </span>
+      </div>
+      {% if comment.body %}
+      <div class="text-sm text-body whitespace-pre-wrap">{{ comment.body }}</div>
+      {% else %}
+      <p class="text-xs text-faint italic">Empty comment (may contain only attachments or cards)</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-sm text-faint italic mb-6">No comments yet.</p>
+  {% endif %}
+
+  <!-- Post new comment -->
+  <form hx-post="{% url 'jira_integration:issue_post_comment' key=key %}"
+        hx-target="#comments-panel"
+        hx-swap="outerHTML">
+    {% csrf_token %}
+    <label class="block panel-eyebrow mb-2">Add a comment</label>
+    <textarea name="body" rows="3" required
+              placeholder="Leave a note on this ticket..."
+              class="w-full mb-2"></textarea>
+    <div class="flex items-center justify-end">
+      <button type="submit" class="btn btn-primary btn-sm">
+        Post comment
+      </button>
+    </div>
+  </form>
+</div>

@@ -1,0 +1,29 @@
+{% if sprints %}
+<div class="space-y-2">
+  {% for sprint in sprints %}
+  <label class="flex items-center gap-3 p-3 rounded-lg border border-hairline hover:bg-raised/40 cursor-pointer transition-colors">
+    <input type="radio" name="sprint_id" value="{{ sprint.id }}"
+           {% if forloop.first %}checked{% endif %}>
+    <div class="flex-1">
+      <div class="flex items-center gap-2">
+        <span class="text-sm font-medium text-heading">{{ sprint.name }}</span>
+        {% if sprint.state == "active" %}
+        <span class="pill pill-sm pill-done">Active</span>
+        {% else %}
+        <span class="pill pill-sm pill-muted">Upcoming</span>
+        {% endif %}
+      </div>
+      {% if sprint.start or sprint.end %}
+      <p class="text-xs text-muted mt-0.5">
+        {% if sprint.start %}{{ sprint.start|truncatechars:10 }}{% endif %}
+        {% if sprint.start and sprint.end %} — {% endif %}
+        {% if sprint.end %}{{ sprint.end|truncatechars:10 }}{% endif %}
+      </p>
+      {% endif %}
+    </div>
+  </label>
+  {% endfor %}
+</div>
+{% else %}
+<p class="text-sm text-muted">No active or upcoming sprints found.</p>
+{% endif %}

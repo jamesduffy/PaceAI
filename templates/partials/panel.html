@@ -1,0 +1,47 @@
+{% comment %}
+Generic card panel — hairline border, rounded corners, warm-dark bg.
+Replaces the `bg-white rounded-lg shadow-card border border-gray-200` idiom.
+
+Usage:
+  {% include "partials/panel.html" with title="Sprint Health" body_html=some_html %}
+
+  Or with block content:
+  <div class="panel p-5">...</div>
+
+  Or wrapper form:
+  {% with panel_title="Stories" panel_meta="12 items" %}
+  {% include "partials/panel_start.html" %}
+    ...content...
+  {% include "partials/panel_end.html" %}
+  {% endwith %}
+
+  Simpler: just use the `.panel` class directly. This partial is for the
+  template-level panel header + body shorthand:
+
+Params:
+  title       — heading text (optional)
+  eyebrow     — small uppercase eyebrow above title (optional)
+  meta_html   — right-aligned content (optional, HTML)
+  body_html   — body content (optional, HTML)
+  accent      — "gold" or "sage" to add an accent hairline on top
+  padding     — "md" (default) or "lg" or "none"
+  class_extra — additional classes
+{% endcomment %}
+
+<div class="panel {% if accent == 'gold' or accent == 'sage' %}accent-hairline{% endif %} {{ class_extra }}">
+  {% if title or eyebrow or meta_html %}
+  <div class="panel-header">
+    <div>
+      {% if eyebrow %}<p class="panel-eyebrow mb-1">{{ eyebrow }}</p>{% endif %}
+      {% if title %}<h3 class="text-heading font-semibold text-[15px] leading-tight">{{ title }}</h3>{% endif %}
+    </div>
+    {% if meta_html %}<div class="flex items-center gap-2">{{ meta_html|safe }}</div>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if body_html %}
+  <div class="{% if padding == 'lg' %}p-6{% elif padding == 'none' %}{% else %}p-5{% endif %}">
+    {{ body_html|safe }}
+  </div>
+  {% endif %}
+</div>

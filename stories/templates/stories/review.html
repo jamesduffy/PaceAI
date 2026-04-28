@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Story quality — Pace{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+  <p class="panel-eyebrow mb-1">Audit</p>
+  <h1 class="text-heading font-semibold text-2xl tracking-tight">Story quality review</h1>
+  <p class="text-muted text-sm mt-1">Let Pace sniff out quality issues before sprint.</p>
+</div>
+
+<!-- Scope form -->
+<div class="panel mb-6">
+  <form method="post" id="audit-form" class="p-5">
+    {% csrf_token %}
+
+    <div class="flex border-b border-hairline mb-4 -mx-5 px-5">
+      <button type="button" data-scope="sprint"
+              class="scope-tab px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-all duration-200 ease-spring {% if selected_scope == 'sprint' %}border-gold text-gold{% else %}border-transparent text-muted hover:text-heading{% endif %}">Sprint</button>
+      <button type="button" data-scope="epic"
+              class="scope-tab px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-all duration-200 ease-spring {% if selected_scope == 'epic' %}border-gold text-gold{% else %}border-transparent text-muted hover:text-heading{% endif %}">Epic</button>
+      <button type="button" data-scope="backlog"
+              class="scope-tab px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-all duration-200 ease-spring {% if selected_scope == 'backlog' %}border-gold text-gold{% else %}border-transparent text-muted hover:text-heading{% endif %}">Backlog</button>
+      <button type="button" data-scope="jql"
+              class="scope-tab px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-all duration-200 ease-spring {% if selected_scope == 'jql' %}border-gold text-gold{% else %}border-transparent text-muted hover:text-heading{% endif %}">Custom JQL</button>
+    </div>
+
+    <input type="hidden" name="scope" id="scope-input" value="{{ selected_scope }}">
+
+    <div id="scope-sprint" class="scope-panel {% if selected_scope != 'sprint' %}hidden{% endif %}">
+      <div hx-get="{% url 'stories:sprint_options_fragment' %}" hx-trigger="load" hx-swap="innerHTML">
+        {% include "partials/pace_fetching.html" with text="Fetching sprints..." size="sm" %}
+      </div>
+    </div>
+
+    <div id="scope-epic" class="scope-panel {% if selected_scope != 'epic' %}hidden{% endif %}">
+      <label class="text-xs text-muted mb-1.5 block">Epic Key</label>
+      <input type="text" name="scope_value" placeholder="e.g. PL-875"
+             {% if selected_scope == 'epic' %}value="{{ selected_value }}"{% endif %}
+             class="w-full font-mono">
+    </div>
+
+    <div id="scope-backlog" class="scope-panel {% if selected_scope != 'backlog' %}hidden{% endif %}">
+      <p class="text-sm text-muted">Audit all unassigned stories not in any sprint.</p>
+    </div>
+
+    <div id="scope-jql" class="scope-panel {% if selected_scope != 'jql' %}hidden{% endif %}">
+      <label class="text-xs text-muted mb-1.5 block">JQL Query</label>
+      <input type="text" name="scope_value" placeholder='e.g. project = PL AND status = "In Progress"'
+             {% if selected_scope == 'jql' %}value="{{ selected_value }}"{% endif %}
+             class="w-full font-mono">
+    </div>
+
+    <div class="mt-5 flex items-center justify-end gap-3">
+      <span id="audit-spinner" class="hidden">
+        {% include "partials/pace_fetching.html" with text="Pace is sniffing out quality issues..." size="sm" %}
+      </span>
+      <button type="submit" id="audit-btn" class="btn btn-primary">
+        {% include "partials/pace.html" with expression="happy" size="18" static=1 %}
+        Sniff out issues
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+document.getElementById('audit-form').addEventListener('submit', function() {
+  var btn = document.getElementById('audit-btn');
+  var spinner = document.getElementById('audit-spinner');
+  btn.disabled = true;
+  btn.textContent = 'Running…';
+  spinner.classList.remove('hidden');
+});
+
+document.querySelectorAll('.scope-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    const scope = tab.dataset.scope;
+    document.getElementById('scope-input').value = scope;
+    document.querySelectorAll('.scope-tab').forEach(t => {
+      t.classList.remove('border-gold', 'text-gold');
+      t.classList.add('border-transparent', 'text-muted');
+    });
+    tab.classList.remove('border-transparent', 'text-muted');
+    tab.classList.add('border-gold', 'text-gold');
+    document.querySelectorAll('.scope-panel').forEach(p => p.classList.add('hidden'));
+    document.getElementById('scope-' + scope).classList.remove('hidden');
+  });
+});
+</script>
+
+{% if results %}
+{% include "stories/partials/audit_results.html" with results=results %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,34 @@
+{% if users %}
+<ul class="border border-hairline rounded-lg divide-y divide-hairline max-h-48 overflow-y-auto">
+  {% for user in users %}
+  <li>
+    <form hx-post="{% url 'jira_integration:issue_update' key=key %}"
+          hx-target="#field-assignee-result-{{ key }}"
+          hx-swap="innerHTML" class="w-full">
+      {% csrf_token %}
+      <input type="hidden" name="field" value="assignee">
+      <input type="hidden" name="value" value="{{ user.account_id }}">
+      <input type="hidden" name="display_name" value="{{ user.display_name }}">
+      <button type="submit"
+              class="w-full px-3 py-2 flex items-center gap-2 hover:bg-raised/40 text-left transition-colors">
+        {% if user.avatar_url %}
+        <img src="{{ user.avatar_url }}" alt="" class="w-6 h-6 rounded-full">
+        {% else %}
+        <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium text-sage" style="background: var(--sage-soft);">
+          {{ user.display_name|first|upper }}
+        </div>
+        {% endif %}
+        <div class="min-w-0 flex-1">
+          <div class="text-sm text-heading truncate">{{ user.display_name }}</div>
+          {% if user.email %}
+          <div class="text-xs text-faint truncate">{{ user.email }}</div>
+          {% endif %}
+        </div>
+      </button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="text-xs text-faint py-2">No matches.</p>
+{% endif %}

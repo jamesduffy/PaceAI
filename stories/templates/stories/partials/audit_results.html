@@ -1,0 +1,235 @@
+{% load tpm_tags %}
+{% comment %}Renders the results dict from audit_stories_task.{% endcomment %}
+
+<div class="mb-5">
+  <span class="text-xs text-muted uppercase tracking-wider">Scope:</span>
+  <span class="text-sm text-heading font-medium ml-1 font-mono">{{ results.scope }}</span>
+</div>
+
+<!-- Summary stats — serif numerals -->
+<div class="grid grid-cols-3 gap-4 mb-6">
+  {% include "partials/serif_metric.html" with label="Reviewed" value=results.total %}
+  {% include "partials/serif_metric.html" with label="Sprint Ready" value=results.ready tone="done" %}
+  {% include "partials/serif_metric.html" with label="Needs Work" value=results.needs_work tone="blocked" %}
+</div>
+
+<!-- Check summary -->
+<div class="panel p-6 mb-6">
+  <h3 class="text-heading font-semibold text-[15px] mb-4 flex items-center gap-2">
+    {% include "partials/pace.html" with expression="thinking" size="26" static=1 %}
+    Check summary
+  </h3>
+  <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
+    {% for check_name, stats in results.check_summary.items %}
+    <div class="flex items-center justify-between p-3 rounded-md" style="background: var(--sunken); border: 1px solid var(--hairline);">
+      <span class="text-sm text-body">{{ check_name }}</span>
+      <div class="flex gap-2 font-mono text-xs">
+        <span class="text-done">{{ stats.pass }} pass</span>
+        {% if stats.fail > 0 %}
+        <span class="text-blocked">{{ stats.fail }} fail</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Stories needing attention -->
+{% for story in results.stories %}
+{% if story.findings %}
+<div class="panel mb-3 overflow-hidden {% if story.has_blocker %}relative{% endif %}"
+     {% if story.has_blocker %}style="box-shadow: inset 4px 0 0 var(--blocked);"{% endif %}>
+  <div class="p-5">
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex-1 min-w-0">
+        <h4 class="text-heading font-medium text-[15px] leading-snug">
+          <a href="{% url 'jira_integration:issue_detail' key=story.issue_key %}" class="font-mono text-sm text-sage hover:text-gold transition-colors">{{ story.issue_key }}</a>
+          <span class="ml-2">{{ story.summary }}</span>
+        </h4>
+        <div class="flex flex-wrap items-center gap-2.5 mt-2.5 text-xs text-muted">
+          {% include "partials/status_badge.html" with status=story.status size="sm" %}
+          {% if story.story_points %}<span class="font-mono">{{ story.story_points }}pts</span>{% endif %}
+          {% if story.assignee %}<span>{{ story.assignee }}</span>{% endif %}
+          {% if story.epic_key %}<span>Epic: <span class="font-mono">{{ story.epic_key }}</span></span>{% endif %}
+          {% if story.service_field %}<span>Service: {{ story.service_field }}</span>{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if story.description_preview %}
+  <div class="px-5 pb-3">
+    <p class="text-sm text-muted rounded-md p-3 leading-relaxed" style="background: var(--sunken); border: 1px solid var(--hairline);">{{ story.description_preview }}{% if story.description|length > 200 %}…{% endif %}</p>
+  </div>
+  {% endif %}
+
+  <div class="px-5 pb-4 space-y-1.5">
+    {% for finding in story.findings %}
+    <div class="flex items-start gap-2 text-sm">
+      <span class="pill pill-sm
+        {% if finding.severity == 'BLOCKER' %}pill-blocked
+        {% elif finding.severity == 'WARNING' %}pill-pending
+        {% else %}pill-progress{% endif %} flex-shrink-0">{{ finding.severity }}</span>
+      <span class="text-body leading-snug mt-0.5">{{ finding.message }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% with has_points_fix=story.findings|findings_have_fix:"set_points" has_ac_fix=story.findings|findings_have_fix:"draft_ac" has_migrate_ac_fix=story.findings|findings_have_fix:"migrate_ac" has_desc_fix=story.findings|findings_have_fix:"draft_description" %}
+  {% if has_points_fix or has_ac_fix or has_migrate_ac_fix or has_desc_fix or not story.service_field %}
+  <div class="border-t border-hairline px-5 py-4" style="background: var(--gold-soft);">
+    {% if story.recommendation %}
+    <div class="flex items-start gap-2 mb-3">
+      <div class="flex-shrink-0">{% include "partials/pace.html" with expression="happy" size="24" static=1 %}</div>
+      <p class="text-sm text-body leading-relaxed">{{ story.recommendation }}</p>
+    </div>
+    {% endif %}
+    <div class="space-y-3">
+
+      {% if has_points_fix %}
+      <div id="fix-points-{{ story.issue_key }}">
+        <form hx-post="{% url 'stories:apply_fix' %}" hx-target="#fix-points-{{ story.issue_key }}" hx-swap="innerHTML" class="flex items-center gap-2 flex-wrap">
+          {% csrf_token %}
+          <input type="hidden" name="issue_key" value="{{ story.issue_key }}">
+          <input type="hidden" name="fix_type" value="set_points">
+          <label class="text-xs text-heading font-medium whitespace-nowrap">Story Points:</label>
+          <input type="number" name="value" value="{{ story.suggested_points|default_if_none:'' }}" min="1" max="21" step="1" class="w-16 text-sm font-mono">
+          {% if story.suggested_points %}<span class="text-xs text-gold">Pace suggests: {{ story.suggested_points }}</span>{% endif %}
+          <button type="submit" class="btn btn-secondary btn-sm">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            Set points
+          </button>
+        </form>
+      </div>
+      {% endif %}
+
+      {% if has_ac_fix %}
+      <div id="fix-ac-{{ story.issue_key }}">
+        <form hx-post="{% url 'stories:apply_fix' %}" hx-target="#fix-ac-{{ story.issue_key }}" hx-swap="innerHTML">
+          {% csrf_token %}
+          <input type="hidden" name="issue_key" value="{{ story.issue_key }}">
+          <input type="hidden" name="fix_type" value="draft_ac">
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs text-heading font-medium">Acceptance Criteria</label>
+            {% if story.suggested_ac %}<span class="text-xs text-gold">Pace drafted — edit as needed</span>{% endif %}
+          </div>
+          <textarea name="value" rows="5" placeholder="Write acceptance criteria…" required class="w-full text-sm mb-2">{{ story.suggested_ac|default_if_none:"" }}</textarea>
+          <button type="submit" class="btn btn-secondary btn-sm">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            Apply acceptance criteria
+          </button>
+        </form>
+      </div>
+      {% endif %}
+
+      {% if has_migrate_ac_fix %}
+      <div id="fix-migrate-ac-{{ story.issue_key }}">
+        <form hx-post="{% url 'stories:apply_fix' %}" hx-target="#fix-migrate-ac-{{ story.issue_key }}" hx-swap="innerHTML">
+          {% csrf_token %}
+          <input type="hidden" name="issue_key" value="{{ story.issue_key }}">
+          <input type="hidden" name="fix_type" value="migrate_ac">
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs text-heading font-medium">Move AC to dedicated field</label>
+            <span class="text-xs text-gold">Extracted — edit before applying</span>
+          </div>
+          <textarea name="value" rows="5" required class="w-full text-sm mb-2">{{ story.extracted_desc_ac|default_if_none:"" }}</textarea>
+          <button type="submit" class="btn btn-secondary btn-sm">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            Move to AC field
+          </button>
+        </form>
+      </div>
+      {% endif %}
+
+      {% if has_desc_fix %}
+      <div id="fix-desc-{{ story.issue_key }}">
+        <form hx-post="{% url 'stories:apply_fix' %}" hx-target="#fix-desc-{{ story.issue_key }}" hx-swap="innerHTML">
+          {% csrf_token %}
+          <input type="hidden" name="issue_key" value="{{ story.issue_key }}">
+          <input type="hidden" name="fix_type" value="draft_description">
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs text-heading font-medium">Description</label>
+            {% if story.suggested_description %}<span class="text-xs text-gold">Pace drafted — edit as needed</span>{% endif %}
+          </div>
+          <textarea name="value" rows="4" placeholder="Write a description…" required class="w-full text-sm mb-2">{{ story.suggested_description|default_if_none:"" }}</textarea>
+          <button type="submit" class="btn btn-secondary btn-sm">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            Apply description
+          </button>
+        </form>
+      </div>
+      {% endif %}
+
+      {% if not story.service_field %}
+      <div id="fix-service-{{ story.issue_key }}">
+        <form hx-post="{% url 'stories:apply_fix' %}" hx-target="#fix-service-{{ story.issue_key }}" hx-swap="innerHTML" class="flex items-center gap-2 flex-wrap">
+          {% csrf_token %}
+          <input type="hidden" name="issue_key" value="{{ story.issue_key }}">
+          <input type="hidden" name="fix_type" value="set_service">
+          <label class="text-xs text-heading font-medium whitespace-nowrap">Service:</label>
+          <select name="value" required class="text-sm">
+            <option value="">— select —</option>
+            <option value="Azure" {% if story.suggested_service == "Azure" %}selected{% endif %}>Azure</option>
+            <option value="Datadog" {% if story.suggested_service == "Datadog" %}selected{% endif %}>Datadog</option>
+            <option value="Github" {% if story.suggested_service == "Github" %}selected{% endif %}>Github</option>
+            <option value="Github Actions" {% if story.suggested_service == "Github Actions" %}selected{% endif %}>Github Actions</option>
+            <option value="Github Copilot" {% if story.suggested_service == "Github Copilot" %}selected{% endif %}>Github Copilot</option>
+            <option value="Kubernetes" {% if story.suggested_service == "Kubernetes" %}selected{% endif %}>Kubernetes</option>
+            <option value="Port.io" {% if story.suggested_service == "Port.io" %}selected{% endif %}>Port.io</option>
+            <option value="Rootly" {% if story.suggested_service == "Rootly" %}selected{% endif %}>Rootly</option>
+            <option value="Terraform" {% if story.suggested_service == "Terraform" %}selected{% endif %}>Terraform</option>
+          </select>
+          {% if story.suggested_service %}<span class="text-xs text-gold">Pace suggests: {{ story.suggested_service }}</span>{% endif %}
+          <button type="submit" class="btn btn-secondary btn-sm">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            Set service
+          </button>
+        </form>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+  {% endif %}
+  {% endwith %}
+</div>
+{% endif %}
+{% endfor %}
+
+{% if results.ready > 0 %}
+<div class="panel mt-6">
+  <div class="panel-header">
+    <div>
+      <p class="panel-eyebrow">Ready to go</p>
+      <h3 class="text-heading font-semibold text-[15px] mt-0.5">Sprint-ready stories</h3>
+    </div>
+    <span class="text-xs text-faint font-mono">{{ results.ready }}</span>
+  </div>
+  <table class="min-w-full text-sm">
+    <thead>
+      <tr class="border-b border-hairline bg-sunken/40">
+        <th class="px-5 py-2 text-left panel-eyebrow w-24">Key</th>
+        <th class="px-5 py-2 text-left panel-eyebrow">Summary</th>
+        <th class="px-5 py-2 text-left panel-eyebrow w-16">Points</th>
+        <th class="px-5 py-2 text-left panel-eyebrow w-32">Assignee</th>
+        <th class="px-5 py-2 text-left panel-eyebrow w-24">Epic</th>
+        <th class="px-5 py-2 text-left panel-eyebrow w-28">Service</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for story in results.stories %}
+      {% if not story.has_blocker %}
+      <tr class="border-b border-hairline last:border-0 hover:bg-raised/40 transition-colors">
+        <td class="px-5 py-3"><a href="{% url 'jira_integration:issue_detail' key=story.issue_key %}" class="font-mono text-sage hover:text-gold">{{ story.issue_key }}</a></td>
+        <td class="px-5 py-3 text-body">{{ story.summary }}</td>
+        <td class="px-5 py-3 text-muted font-mono">{{ story.story_points|default:"—" }}</td>
+        <td class="px-5 py-3 text-muted">{{ story.assignee|default:"—" }}</td>
+        <td class="px-5 py-3 text-muted font-mono">{{ story.epic_key|default:"—" }}</td>
+        <td class="px-5 py-3 text-muted">{{ story.service_field|default:"—" }}</td>
+      </tr>
+      {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}

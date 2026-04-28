@@ -1,0 +1,134 @@
+<div id="epic-body">
+{% if error_message %}
+<div class="panel p-4 mb-6" style="background: var(--pending-soft); border-color: rgba(212,168,74,0.3);">
+  <div class="flex items-start gap-3">
+    {% include "partials/pace.html" with expression="alert" size="32" %}
+    <p class="text-sm text-pending">{{ error_message }}</p>
+  </div>
+</div>
+{% endif %}
+
+{% if epic %}
+<!-- Header -->
+<div class="mb-6">
+  <div class="flex items-start justify-between gap-4 flex-wrap">
+    <div class="min-w-0 flex-1">
+      <div class="flex items-center gap-2.5 mb-2 flex-wrap">
+        <span class="font-mono text-sm text-sage">{{ key }}</span>
+        {% include "partials/status_badge.html" with status=epic.status size="sm" %}
+      </div>
+      <h1 class="text-heading font-serif font-normal text-[32px] leading-tight tracking-tight">{{ epic.summary }}</h1>
+    </div>
+    <div class="text-right flex-shrink-0">
+      <span class="hero-numeral {% if stats.progress_percent >= 80 %}is-sage{% elif stats.progress_percent == 0 %}is-muted{% endif %}" data-value>{% if stats.progress_percent is not None %}{{ stats.progress_percent }}%{% else %}0%{% endif %}</span>
+      <p class="text-xs text-muted mt-1 font-mono">{{ stats.done_points }}/{{ stats.total_points }} pts</p>
+    </div>
+  </div>
+</div>
+
+<!-- Progress + stats -->
+<div class="panel p-5 mb-6">
+  {% if stats.total_points %}
+  <div class="w-full h-1.5 rounded-full mb-5 overflow-hidden flex" style="background: var(--hairline);">
+    <div class="h-full transition-all duration-500" style="width: {% widthratio stats.done_points stats.total_points 100 %}%; background: var(--done);"></div>
+    <div class="h-full transition-all duration-500" style="width: {% widthratio stats.in_progress_points stats.total_points 100 %}%; background: var(--sage);"></div>
+  </div>
+  {% else %}
+  <p class="text-xs text-faint mb-5">No points assigned yet</p>
+  {% endif %}
+  <div class="grid grid-cols-2 sm:grid-cols-5 gap-4">
+    <div>
+      <p class="hero-numeral hero-numeral-sm" data-value>{{ stats.story_count }}</p>
+      <p class="text-[11px] text-muted uppercase tracking-wider mt-1">Stories</p>
+    </div>
+    <div>
+      <p class="hero-numeral hero-numeral-sm is-done" data-value>{{ stats.done_count }}</p>
+      <p class="text-[11px] text-muted uppercase tracking-wider mt-1">Done</p>
+    </div>
+    <div>
+      <p class="hero-numeral hero-numeral-sm is-sage" data-value>{{ stats.in_progress_count }}</p>
+      <p class="text-[11px] text-muted uppercase tracking-wider mt-1">In progress</p>
+    </div>
+    <div>
+      <p class="hero-numeral hero-numeral-sm is-muted" data-value>{{ stats.todo_count }}</p>
+      <p class="text-[11px] text-muted uppercase tracking-wider mt-1">To do</p>
+    </div>
+    <div>
+      <p class="hero-numeral hero-numeral-sm is-gold" data-value>{{ stats.total_points }}</p>
+      <p class="text-[11px] text-muted uppercase tracking-wider mt-1">Total pts</p>
+    </div>
+  </div>
+
+  {% if epic.start_date or epic.end_date %}
+  <div class="mt-5 pt-4 border-t border-hairline flex items-center gap-2 text-sm text-muted">
+    <svg class="w-4 h-4 text-faint" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+    <span class="font-mono">
+      {% if epic.start_date %}{{ epic.start_date }}{% endif %}
+      {% if epic.start_date and epic.end_date %} → {% endif %}
+      {% if epic.end_date %}{{ epic.end_date }}{% endif %}
+    </span>
+  </div>
+  {% endif %}
+</div>
+
+{% if epic.description %}
+<div class="panel p-6 mb-6">
+  <h3 class="panel-eyebrow mb-3">Description</h3>
+  <div class="text-sm text-body whitespace-pre-wrap leading-relaxed">{{ epic.description }}</div>
+</div>
+{% endif %}
+
+<!-- Child stories by status -->
+{% if columns %}
+<h3 class="text-heading font-semibold text-[15px] mb-3">Stories</h3>
+<div class="flex gap-4 overflow-x-auto pb-4 -mx-2 px-2">
+  {% for status, issues in columns.items %}
+  <div class="flex-shrink-0 w-72">
+    <div class="panel p-3" style="background: var(--sunken);">
+      <div class="flex items-center justify-between mb-3 px-2">
+        <div class="flex items-center gap-2">
+          <span class="w-1.5 h-1.5 rounded-full
+            {% if status == 'Done' %}bg-done
+            {% elif status == 'In Progress' %}bg-sage
+            {% elif status == 'In Review' %}bg-review
+            {% elif status == 'Blocked' %}bg-blocked
+            {% else %}bg-muted{% endif %}"></span>
+          <h4 class="text-[13px] font-medium text-heading tracking-tight">{{ status }}</h4>
+        </div>
+        <span class="text-xs text-faint font-mono">{{ issues|length }}</span>
+      </div>
+      <div class="space-y-2">
+        {% for issue in issues %}
+        <a href="{% url 'jira_integration:issue_detail' key=issue.issue_key %}" class="block panel is-hoverable p-3">
+          <div class="flex items-start justify-between gap-2 mb-1.5">
+            <span class="font-mono text-xs text-sage">{{ issue.issue_key }}</span>
+            {% if issue.story_points %}
+            <span class="pill pill-sm pill-muted">{{ issue.story_points }}pts</span>
+            {% endif %}
+          </div>
+          <p class="text-sm text-body leading-snug">{{ issue.summary }}</p>
+          {% if issue.assignee %}
+          <p class="text-xs text-faint mt-2">{{ issue.assignee }}</p>
+          {% endif %}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="panel p-8 text-center">
+  <p class="text-sm text-muted">No child stories found for this epic.</p>
+</div>
+{% endif %}
+
+{% else %}
+{% if not error_message %}
+<div class="panel p-8 text-center">
+  <p class="text-sm text-muted">Could not load epic <span class="font-mono">{{ key }}</span>.</p>
+  <a href="{% url 'jira_integration:epic_list' %}" class="link text-sm mt-3 inline-block">← back to epics</a>
+</div>
+{% endif %}
+{% endif %}
+</div>

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load tpm_tags %}
+{% block title %}Team Workload — Pace{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+  <p class="panel-eyebrow mb-1">Jira</p>
+  <h1 class="text-heading font-semibold text-2xl tracking-tight">Team workload</h1>
+  <p class="text-muted text-sm mt-1">Who's herding what, how much, and at what pace.</p>
+</div>
+
+{% url 'jira_integration:team_workload_fragment' as team_workload_url %}
+<div id="team-workload-body"
+     hx-get="{% propagate_refresh team_workload_url %}"
+     hx-trigger="load"
+     hx-swap="outerHTML">
+  <div class="panel p-10">
+    {% include "partials/pace_fetching.html" with text="Pace is tallying the workload..." %}
+  </div>
+</div>
+{% endblock %}

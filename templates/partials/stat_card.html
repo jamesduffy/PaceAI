@@ -1,0 +1,64 @@
+{% comment %}
+A rounded panel stat block used across dashboards.
+
+Usage:
+  {% include "partials/stat_card.html" with label="Overdue" value=5 tone="blocked" %}
+  {% include "partials/stat_card.html" with label="Done" value="12/18 pts" tone="done" subtitle="67%" %}
+  {% include "partials/stat_card.html" with label="Reviewed" value=24 tone="progress" serif=1 %}
+
+Required:
+  label — short caption (appears above the value)
+  value — the main metric
+
+Optional:
+  tone     — one of: default, done, progress, review, pending, blocked, muted
+  subtitle — second-line caption under the value (e.g. "3 open")
+  icon_svg_path — raw <path …/> markup for a small leading icon (omit for no icon)
+  size     — "compact" for tighter spacing
+  serif    — 1 to render value in Instrument Serif (hero-numeral style)
+{% endcomment %}
+{% with tone_class=tone|default:"default" %}
+<div class="panel {% if size == 'compact' %}p-4{% else %}p-5{% endif %}">
+  <div class="flex items-start gap-4">
+    {% if icon_svg_path %}
+    <div class="flex-shrink-0 w-9 h-9 rounded-md flex items-center justify-center
+      {% if tone_class == 'done' %}bg-done/10 text-done
+      {% elif tone_class == 'progress' %}bg-sage-soft text-sage
+      {% elif tone_class == 'review' %}bg-review/10 text-review
+      {% elif tone_class == 'pending' %}bg-gold-soft text-gold
+      {% elif tone_class == 'blocked' %}bg-blocked/10 text-blocked
+      {% elif tone_class == 'muted' %}bg-raised text-muted
+      {% else %}bg-gold-soft text-gold{% endif %}"
+      style="
+        {% if tone_class == 'done' %}background-color: rgba(125, 201, 159, 0.12);
+        {% elif tone_class == 'review' %}background-color: rgba(201, 139, 183, 0.12);
+        {% elif tone_class == 'blocked' %}background-color: rgba(210, 112, 103, 0.12);{% endif %}">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">{{ icon_svg_path|safe }}</svg>
+    </div>
+    {% endif %}
+
+    <div class="min-w-0 flex-1">
+      <p class="panel-eyebrow">{{ label }}</p>
+      {% if serif %}
+        <p class="hero-numeral mt-2
+          {% if tone_class == 'done' %}is-sage
+          {% elif tone_class == 'progress' %}is-sage
+          {% elif tone_class == 'review' %}is-sage
+          {% elif tone_class == 'pending' %}is-gold
+          {% elif tone_class == 'blocked' %}is-blocked
+          {% elif tone_class == 'muted' %}is-muted{% endif %}" data-value>{{ value }}</p>
+      {% else %}
+        <p class="mt-1.5 font-semibold tracking-tight {% if size == 'compact' %}text-lg{% else %}text-xl{% endif %}
+          {% if tone_class == 'done' %}text-done
+          {% elif tone_class == 'progress' %}text-sage
+          {% elif tone_class == 'review' %}text-review
+          {% elif tone_class == 'pending' %}text-gold
+          {% elif tone_class == 'blocked' %}text-blocked
+          {% elif tone_class == 'muted' %}text-muted
+          {% else %}text-heading{% endif %}" data-value>{{ value }}</p>
+      {% endif %}
+      {% if subtitle %}<p class="text-xs text-muted mt-1.5">{{ subtitle }}</p>{% endif %}
+    </div>
+  </div>
+</div>
+{% endwith %}

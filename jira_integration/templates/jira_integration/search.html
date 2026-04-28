@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load tpm_tags %}
+{% block title %}Search Jira - PaceAI{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <p class="panel-eyebrow mb-1">Jira</p>
+  <h1 class="text-heading font-semibold text-2xl tracking-tight">Search Jira issues</h1>
+  <p class="mt-1 text-sm text-muted">Pace helps you track down issues</p>
+</div>
+
+<div class="panel p-6 mb-6">
+  <form method="get" class="flex gap-4">
+    <input type="text" name="jql" value="{{ jql }}"
+           placeholder='e.g. project = PL AND status = "In Progress" ORDER BY updated DESC'
+           class="flex-1">
+    <button type="submit" class="btn btn-primary">
+      {% include "partials/pace.html" with expression="happy" size="18" static=1 %}
+      Track down
+    </button>
+  </form>
+</div>
+
+{% if jql %}
+{% url 'jira_integration:search_fragment' as search_fragment_url %}
+<div id="search-results"
+     hx-get="{{ search_fragment_url }}?jql={{ jql|urlencode }}{% if request.GET.refresh %}&refresh=1{% endif %}"
+     hx-trigger="load"
+     hx-swap="innerHTML">
+  <div class="panel p-10">
+    {% include "partials/pace_fetching.html" with text="Pace is sniffing around..." %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

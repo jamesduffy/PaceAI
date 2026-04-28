@@ -1,0 +1,28 @@
+{% if insight.is_terminal %}
+<div id="capacity-wrapper-{{ insight.pk }}">
+  {% if insight.status == "failed" %}
+  <div class="panel p-4 text-sm text-blocked" style="background: var(--blocked-soft); border-color: rgba(210,112,103,0.3);">
+    <div class="flex items-start gap-3">
+      {% include "partials/pace.html" with expression="sad" size="32" %}
+      <div>
+        <p class="font-medium text-heading">Pace couldn't analyze capacity.</p>
+        <p class="mt-1 text-xs text-blocked">{{ insight.error_message|default:"Try again in a moment." }}</p>
+      </div>
+    </div>
+  </div>
+  {% elif insight.analysis_json.error %}
+  <div class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-sm text-yellow-800">
+    {{ insight.analysis_json.error }}
+  </div>
+  {% else %}
+  {% include "jira_integration/partials/capacity_insights.html" with analysis=insight.analysis_json %}
+  {% endif %}
+</div>
+{% else %}
+<div id="capacity-wrapper-{{ insight.pk }}"
+     hx-get="{% url 'jira_integration:capacity_insights_fragment' pk=insight.pk %}"
+     hx-trigger="load delay:1.5s, every 2s"
+     hx-swap="outerHTML">
+  {% include "partials/pace_fetching.html" with text="Pace is running the numbers..." %}
+</div>
+{% endif %}

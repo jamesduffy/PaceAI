@@ -1,0 +1,113 @@
+{% load tpm_tags %}
+<div class="space-y-4">
+
+  {% if review_time %}
+  <p class="text-xs text-faint">Generated {{ review_time|timeago }} ({{ review_time|isoformat }})</p>
+  {% endif %}
+
+  <!-- Points assessment -->
+  {% if review.points_assessment %}
+  <div class="p-4 rounded-lg border border-hairline"
+       style="background: {% if review.suggested_points %}var(--pending-soft){% else %}var(--done-soft){% endif %};">
+    <div class="flex items-start gap-2">
+      {% if review.suggested_points %}
+      <svg class="w-5 h-5 text-pending mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+      {% else %}
+      <svg class="w-5 h-5 text-done mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+      {% endif %}
+      <div class="flex-1">
+        <p class="text-sm font-medium {% if review.suggested_points %}text-pending{% else %}text-done{% endif %}">Story Points</p>
+        <p class="text-sm {% if review.suggested_points %}text-pending{% else %}text-done{% endif %} mt-1">{{ review.points_assessment }}</p>
+        {% if review.suggested_points %}
+        <div id="ai-fix-points" class="mt-2">
+          <form hx-post="{% url 'jira_integration:issue_apply_ai' key=key %}"
+                hx-target="#ai-fix-points" hx-swap="innerHTML">
+            {% csrf_token %}
+            <input type="hidden" name="fix_type" value="set_points">
+            <input type="hidden" name="value" value="{{ review.suggested_points }}">
+            <button type="submit" class="btn btn-secondary btn-sm">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              Set to {{ review.suggested_points }} points
+            </button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Description improvements -->
+  {% if review.description_improvements %}
+  <div class="p-4 rounded-lg border border-hairline" style="background: var(--sage-soft);">
+    <div class="flex items-start gap-2">
+      <svg class="w-5 h-5 text-sage mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+      <div class="flex-1">
+        <p class="text-sm font-medium text-sage">Improved Description</p>
+        <details class="mt-2" open>
+          <summary class="text-xs text-sage cursor-pointer hover:underline">Preview suggested description</summary>
+          <pre class="mt-2 text-xs text-body whitespace-pre-wrap rounded-lg p-3 border border-hairline max-h-48 overflow-y-auto" style="background: var(--sunken);">{{ review.description_improvements }}</pre>
+        </details>
+        <div id="ai-fix-desc" class="mt-2">
+          <form hx-post="{% url 'jira_integration:issue_apply_ai' key=key %}"
+                hx-target="#desc-section" hx-swap="outerHTML">
+            {% csrf_token %}
+            <input type="hidden" name="fix_type" value="set_description">
+            <input type="hidden" name="return_section" value="description">
+            <input type="hidden" name="value" value="{{ review.description_improvements }}">
+            <button type="submit" class="btn btn-secondary btn-sm">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              Apply description
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Acceptance criteria -->
+  {% if review.suggested_ac %}
+  <div class="p-4 rounded-lg border border-hairline" style="background: var(--sage-soft);">
+    <div class="flex items-start gap-2">
+      <svg class="w-5 h-5 text-sage mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+      <div class="flex-1">
+        <p class="text-sm font-medium text-sage">Acceptance Criteria</p>
+        <details class="mt-2" open>
+          <summary class="text-xs text-sage cursor-pointer hover:underline">Preview suggested AC</summary>
+          <pre class="mt-2 text-xs text-body whitespace-pre-wrap rounded-lg p-3 border border-hairline max-h-48 overflow-y-auto" style="background: var(--sunken);">{{ review.suggested_ac }}</pre>
+        </details>
+        <div id="ai-fix-ac" class="mt-2">
+          <form hx-post="{% url 'jira_integration:issue_apply_ai' key=key %}"
+                hx-target="#ac-section" hx-swap="outerHTML">
+            {% csrf_token %}
+            <input type="hidden" name="fix_type" value="set_ac">
+            <input type="hidden" name="return_section" value="ac">
+            <input type="hidden" name="value" value="{{ review.suggested_ac }}">
+            <button type="submit" class="btn btn-secondary btn-sm">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              Apply acceptance criteria
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Other suggestions -->
+  {% if review.other_suggestions %}
+  <div class="p-4 rounded-lg border border-hairline" style="background: var(--sunken);">
+    <p class="text-sm font-medium text-heading mb-2">Other Suggestions</p>
+    <ul class="space-y-1">
+      {% for suggestion in review.other_suggestions %}
+      <li class="flex items-start gap-2 text-sm text-body">
+        <span class="text-faint mt-0.5">&bull;</span>
+        {{ suggestion }}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+</div>

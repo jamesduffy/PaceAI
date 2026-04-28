@@ -1,0 +1,40 @@
+{% comment %}
+Hero metric with Instrument Serif numeral — the signature design move.
+
+Usage:
+  {% include "partials/serif_metric.html" with label="Overdue" value=3 tone="blocked" %}
+  {% include "partials/serif_metric.html" with label="Sprint Progress" value="82%" tone="progress" subtitle="day 8 of 14" %}
+  {% include "partials/serif_metric.html" with label="This Week" value=12 subtitle="+3 from last" delta_tone="sage" delta="▲ 3" %}
+
+Required:
+  label — caption above (uppercase tracked)
+  value — the hero numeral / short string
+
+Optional:
+  tone      — done | progress | review | pending | blocked | muted (default: heading color)
+  subtitle  — small caption below the number
+  delta     — tiny change indicator string
+  delta_tone — sage | blocked | muted
+{% endcomment %}
+
+<div class="panel is-hoverable p-5">
+  <p class="panel-eyebrow">{{ label }}</p>
+  <div class="flex items-baseline gap-3 mt-2.5">
+    <span class="hero-numeral
+      {% if tone == 'done' %}is-sage
+      {% elif tone == 'progress' %}is-sage
+      {% elif tone == 'review' %}is-sage
+      {% elif tone == 'pending' %}is-gold
+      {% elif tone == 'blocked' %}is-blocked
+      {% elif tone == 'muted' %}is-muted{% endif %}" data-value>{{ value }}</span>
+    {% if delta %}
+    <span class="text-xs font-medium
+      {% if delta_tone == 'blocked' %}text-blocked
+      {% elif delta_tone == 'muted' %}text-muted
+      {% else %}text-sage{% endif %}">{{ delta }}</span>
+    {% endif %}
+  </div>
+  {% if subtitle %}
+  <p class="text-xs text-muted mt-2">{{ subtitle }}</p>
+  {% endif %}
+</div>

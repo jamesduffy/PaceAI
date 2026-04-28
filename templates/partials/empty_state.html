@@ -1,0 +1,47 @@
+{% comment %}
+Reusable empty state — centered Pace, heading, subtext, optional CTA.
+
+Usage:
+  {% include "partials/empty_state.html" with icon="calendar" title="No meetings yet" message="Upload a transcript to get started." cta_url="/meetings/upload/" cta_text="Upload Transcript" %}
+
+Optional `flavor_text` overrides `message` when you want Pace-flavored copy
+for a specific empty state without changing the default boilerplate.
+
+Available icons: calendar, clipboard, users, chart, inbox, search, lightning
+(icon is optional — Pace alone works too)
+{% endcomment %}
+
+<div class="panel p-12 text-center">
+  <div class="mb-4 inline-block">
+    {% include "partials/pace.html" with expression="waving" size="72" %}
+  </div>
+
+  {% if icon %}
+  <div class="mx-auto mb-4 text-faint">
+    {% if icon == "calendar" %}
+    <svg class="w-10 h-10 mx-auto" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+    {% elif icon == "clipboard" %}
+    <svg class="w-10 h-10 mx-auto" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+    {% elif icon == "users" %}
+    <svg class="w-10 h-10 mx-auto" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+    {% elif icon == "chart" %}
+    <svg class="w-10 h-10 mx-auto" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+    {% elif icon == "inbox" %}
+    <svg class="w-10 h-10 mx-auto" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>
+    {% elif icon == "search" %}
+    <svg class="w-10 h-10 mx-auto" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+    {% elif icon == "lightning" %}
+    <svg class="w-10 h-10 mx-auto" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <h3 class="text-lg font-semibold text-heading mb-2">{{ title }}</h3>
+  <p class="text-sm text-muted max-w-sm mx-auto mb-6 leading-relaxed">{% if flavor_text %}{{ flavor_text }}{% else %}{{ message|default:"" }}{% endif %}</p>
+  {% if cta_url %}
+  <a href="{{ cta_url }}" class="btn btn-primary">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+    {{ cta_text }}
+  </a>
+  {% endif %}
+</div>

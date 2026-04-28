@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Generate weekly review - PaceAI{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+  <p class="panel-eyebrow mb-1">Review</p>
+  <h1 class="text-heading font-semibold text-2xl tracking-tight flex items-center gap-2">
+    {% include "partials/pace.html" with expression="thinking" size="32" %} Generate weekly review
+  </h1>
+  <p class="mt-1 text-sm text-muted">Pace will sniff out what needs attention</p>
+</div>
+
+<div class="panel p-6">
+  <form method="post">
+    {% csrf_token %}
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+      <div>
+        <label class="block text-sm font-medium text-body mb-1">Period start</label>
+        <input type="date" name="period_start" value="{{ default_start }}" class="w-full">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-body mb-1">Period end</label>
+        <input type="date" name="period_end" value="{{ default_end }}" class="w-full">
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-3">
+      <a href="{% url 'reviews:list' %}" class="btn btn-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">
+        {% include "partials/pace.html" with expression="happy" size="18" static=1 %}
+        Fetch this week's review
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

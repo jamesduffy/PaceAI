@@ -1,0 +1,71 @@
+{% if analysis %}
+<div class="animate-in space-y-4">
+
+  {% if analysis.team_summary %}
+  <div class="rounded-lg p-4 border border-hairline" style="background: var(--sage-soft);">
+    <div class="flex items-start gap-2">
+      <svg class="w-4 h-4 text-sage mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      <p class="text-sm text-sage">{{ analysis.team_summary }}</p>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if analysis.risks %}
+  <div class="rounded-lg p-4 border border-hairline" style="background: var(--blocked-soft);">
+    <h4 class="text-sm font-semibold text-blocked mb-2">Risks</h4>
+    <ul class="space-y-1">
+      {% for risk in analysis.risks %}
+      <li class="text-sm text-blocked flex items-start gap-2">
+        <span class="text-blocked/70 mt-1 flex-shrink-0">&#8226;</span>
+        {{ risk }}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {% if analysis.member_recommendations %}
+  <div class="space-y-2">
+    {% for rec in analysis.member_recommendations %}
+    <div class="flex items-start gap-3 p-3 rounded-lg border border-hairline"
+         style="background: {% if rec.flag == 'over_committed' %}var(--blocked-soft){% elif rec.flag == 'high_unplanned' %}var(--pending-soft){% elif rec.flag == 'under_utilized' %}var(--sage-soft){% else %}var(--done-soft){% endif %};">
+      <div class="flex-1">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="text-sm font-semibold text-heading">{{ rec.name }}</span>
+          <span class="pill pill-sm
+            {% if rec.flag == 'over_committed' %}pill-blocked
+            {% elif rec.flag == 'high_unplanned' %}pill-pending
+            {% elif rec.flag == 'under_utilized' %}pill-progress
+            {% else %}pill-done{% endif %}">
+            {% if rec.flag == 'over_committed' %}Over-committed
+            {% elif rec.flag == 'high_unplanned' %}High Unplanned
+            {% elif rec.flag == 'under_utilized' %}Under-utilized
+            {% else %}On Track{% endif %}
+          </span>
+          <span class="text-xs text-muted">Recommend: <strong class="text-heading">{{ rec.recommended_points }} pts</strong>
+            {% if rec.planned_budget %}({{ rec.planned_budget }} planned + {{ rec.unplanned_buffer }} buffer){% endif %}
+          </span>
+        </div>
+        <p class="text-xs text-body">{{ rec.reasoning }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if analysis.recommendations %}
+  <div class="rounded-lg p-4 border border-hairline" style="background: var(--sunken);">
+    <h4 class="text-sm font-semibold text-heading mb-2">Actions</h4>
+    <ul class="space-y-1">
+      {% for rec in analysis.recommendations %}
+      <li class="text-sm text-body flex items-start gap-2">
+        <span class="text-gold mt-1 flex-shrink-0">&#8226;</span>
+        {{ rec }}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+</div>
+{% endif %}

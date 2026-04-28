@@ -1,0 +1,21 @@
+{% comment %}
+Inline kind selector for a Meeting. Swaps itself out via HTMX so the user
+can flip between "Meeting" and "1:1" without a full page reload.
+Renders a pill-styled <select> that POSTs back to meetings:update_kind.
+{% endcomment %}
+<form id="meeting-kind-form"
+      hx-post="{% url 'meetings:update_kind' slug=meeting.slug %}"
+      hx-target="#meeting-kind-form"
+      hx-swap="outerHTML"
+      class="inline-flex items-center gap-2">
+  {% csrf_token %}
+  <label for="meeting-kind-select" class="text-xs text-muted uppercase tracking-wider">Kind</label>
+  <select name="kind"
+          id="meeting-kind-select"
+          class="pill pill-sm {% if meeting.kind == 'oneonone' %}pill-pending{% else %}pill-progress{% endif %}"
+          onchange="this.form.requestSubmit()">
+    {% for value, label in meeting.KIND_CHOICES %}
+    <option value="{{ value }}" {% if meeting.kind == value %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+</form>

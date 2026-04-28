@@ -1,0 +1,61 @@
+{% comment %}
+A single standup note row. Rendered both inside the initial list and as an
+HTMX partial after add / promote actions.
+{% endcomment %}
+{% load tpm_tags %}
+<div id="standup-note-{{ note.pk }}" class="px-6 py-3 flex items-start gap-3 flex-wrap">
+  {% if note.category == 'story_idea' %}
+    <span class="pill pill-sm pill-pending flex-shrink-0 mt-0.5">Story idea</span>
+  {% elif note.category == 'ktlo' %}
+    <span class="pill pill-sm flex-shrink-0 mt-0.5" style="background: var(--sage-soft); color: var(--sage);">KTLO / Ops</span>
+  {% elif note.category == 'blocker' %}
+    <span class="pill pill-sm pill-blocked flex-shrink-0 mt-0.5">Blocker</span>
+  {% else %}
+    <span class="pill pill-sm pill-muted flex-shrink-0 mt-0.5">Discussion</span>
+  {% endif %}
+
+  <div class="flex-1 min-w-0">
+    <p class="text-sm text-body whitespace-pre-wrap leading-relaxed">{{ note.text }}</p>
+    {% if note.person_name %}
+    <p class="mt-1 text-xs text-faint">Raised by {{ note.person_name }}</p>
+    {% endif %}
+  </div>
+
+  <div class="flex items-center gap-2 flex-wrap flex-shrink-0">
+    {% if note.promoted_jira_key %}
+      <a href="{% url 'jira_integration:issue_detail' key=note.promoted_jira_key %}"
+         class="pill pill-sm flex-shrink-0"
+         style="background: var(--sage-soft); color: var(--sage); font-family: var(--font-mono);">
+        &rarr; {{ note.promoted_jira_key }}
+      </a>
+    {% else %}
+      <a href="{% url 'stories:create_story' %}?description={{ note.text|urlencode }}&source_standup_note_id={{ note.pk }}"
+         class="btn btn-secondary btn-sm">
+        Convert to story
+      </a>
+    {% endif %}
+
+    {% if note.promoted_action_item_id %}
+      <span class="pill pill-sm flex-shrink-0" style="background: var(--sage-soft); color: var(--sage);">
+        &rarr; Action item
+      </span>
+    {% else %}
+      <button type="button"
+              hx-post="{% url 'standups:promote_note_to_action' pk=standup.pk note_pk=note.pk %}"
+              hx-target="#standup-note-{{ note.pk }}"
+              hx-swap="outerHTML"
+              class="btn btn-secondary btn-sm">
+        Create action item
+      </button>
+    {% endif %}
+
+    <button type="button"
+            hx-post="{% url 'standups:delete_note' pk=standup.pk note_pk=note.pk %}"
+            hx-target="#standup-note-{{ note.pk }}"
+            hx-swap="outerHTML"
+            hx-confirm="Delete this note?"
+            class="text-xs text-muted hover:text-blocked transition-colors underline">
+      Delete
+    </button>
+  </div>
+</div>

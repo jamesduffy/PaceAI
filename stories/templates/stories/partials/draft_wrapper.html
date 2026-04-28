@@ -1,0 +1,41 @@
+{% comment %}
+Draft story wrapper. Polls while the draft_story task runs, then swaps in the
+story_form partial when done. If the draft has already been filed as a Jira
+issue (created_issue_key set), renders a receipt instead.
+{% endcomment %}
+{% if audit.created_issue_key %}<div id="draft-wrapper-{{ audit.pk }}">
+  <div class="panel p-4 text-sm text-done" style="background: var(--done-soft);">
+    <span class="inline-flex items-center gap-2">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+      Created <a href="{% url 'jira_integration:issue_detail' key=audit.created_issue_key %}" class="font-mono font-semibold text-sage hover:text-gold transition-colors underline">{{ audit.created_issue_key }}</a>
+    </span>
+  </div>
+</div>
+{% elif audit.is_terminal %}
+<div id="draft-wrapper-{{ audit.pk }}">
+  {% if audit.status == "failed" %}
+  <div class="panel p-4 text-sm text-blocked" style="background: var(--blocked-soft);">
+    <div class="flex items-start gap-3">
+      {% include "partials/pace.html" with expression="sad" size="32" %}
+      <div>
+        <p class="font-medium">Pace couldn't draft that one.</p>
+        <p class="mt-1 text-xs">{{ audit.error_message|default:"Check the fields and try again!" }}</p>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  {% with draft=audit.result_json.draft selected_epic=audit.result_json.selected_epic selected_sprint=audit.result_json.selected_sprint %}
+  {% include "stories/partials/story_form.html" with audit=audit draft=draft selected_epic=selected_epic selected_sprint=selected_sprint sprints=draft_sprints epics=draft_epics service_values=draft_service_values source_standup_note_id=source_standup_note_id %}
+  {% endwith %}
+  {% endif %}
+</div>
+{% else %}
+<div id="draft-wrapper-{{ audit.pk }}"
+     hx-get="{% url 'stories:draft_story_fragment' pk=audit.pk %}"
+     hx-trigger="load delay:1.5s, every 2s"
+     hx-swap="outerHTML">
+  <div class="panel p-6" style="background: var(--sunken);">
+    {% include "partials/pace_fetching.html" with text="Pace is drafting the story..." size="sm" %}
+  </div>
+</div>
+{% endif %}

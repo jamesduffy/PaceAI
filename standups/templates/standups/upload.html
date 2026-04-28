@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Upload Standup - PaceAI{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+  <p class="panel-eyebrow mb-1">Standup</p>
+  <h1 class="text-heading font-semibold text-2xl tracking-tight">Upload Standup Notes</h1>
+  <p class="mt-1 text-sm text-muted">Paste or upload standup notes. Pace will extract per-person updates, blockers, and propose Jira comments.</p>
+</div>
+
+<div class="panel p-6">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    <div class="mb-4 rounded-lg text-blocked border border-hairline px-4 py-3 text-sm" style="background: var(--blocked-soft);">
+      {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="mb-6">
+      <label for="id_date" class="block text-sm font-medium text-body mb-1">Standup Date</label>
+      {{ form.date }}
+    </div>
+
+    <div class="mb-6">
+      <label for="id_transcript_text" class="block text-sm font-medium text-body mb-1">Paste Standup Notes</label>
+      {{ form.transcript_text }}
+    </div>
+
+    <div class="mb-6">
+      <label class="block text-sm font-medium text-body mb-1">Or Upload File</label>
+      {{ form.transcript_file }}
+      <p class="mt-1 text-xs text-muted">Accepts .vtt, .txt, .md, .docx</p>
+    </div>
+
+    <div class="flex justify-end gap-3">
+      <a href="{% url 'standups:list' %}" class="btn btn-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">Process Standup</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

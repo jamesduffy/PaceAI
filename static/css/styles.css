@@ -1,0 +1,83 @@
+/* =================================================================
+   PaceAI — legacy styles (kept minimal).
+   Design system tokens + animations moved to pace.css.
+   This file holds only: sidebar mobile transitions + toast container.
+   ================================================================= */
+
+/* --- Toast container positioning (styling lives in pace.css) --- */
+.toast-container {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  max-width: 24rem;
+}
+.toast {
+  pointer-events: auto;
+  animation: slide-in-right 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 1.4;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.toast.dismissing {
+  animation: slide-out-right 250ms ease-in both;
+}
+.toast-close {
+  flex-shrink: 0;
+  cursor: pointer;
+  opacity: 0.4;
+  transition: opacity 120ms ease;
+  margin-left: auto;
+  padding: 2px;
+  color: inherit;
+  background: transparent;
+  border: none;
+}
+.toast-close:hover { opacity: 1; }
+
+@keyframes slide-in-right {
+  from { opacity: 0; transform: translateX(100%); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes slide-out-right {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(100%); }
+}
+
+/* --- Sidebar mobile slide --- */
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  z-index: 40;
+  opacity: 0;
+  transition: opacity 200ms ease;
+  pointer-events: none;
+}
+.sidebar-backdrop.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (max-width: 767px) {
+  .sidebar-mobile {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 50;
+    transform: translateX(-100%);
+    transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .sidebar-mobile.open {
+    transform: translateX(0);
+  }
+}

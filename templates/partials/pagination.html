@@ -1,0 +1,29 @@
+{% if page_obj.has_other_pages %}
+<nav class="flex items-center justify-between mt-6 text-sm">
+  <p class="text-muted">
+    {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}
+  </p>
+  <div class="flex items-center gap-1">
+    {% if page_obj.has_previous %}
+    <a href="?{{ preserved_params }}{% if preserved_params %}&{% endif %}page={{ page_obj.previous_page_number }}"
+       class="btn btn-ghost btn-sm">
+      ← prev
+    </a>
+    {% endif %}
+    {% for num in page_obj.paginator.page_range %}
+      {% if num == page_obj.number %}
+      <span class="btn btn-sm" style="background:var(--gold-soft); color:var(--gold); border-color:transparent;">{{ num }}</span>
+      {% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}
+      <a href="?{{ preserved_params }}{% if preserved_params %}&{% endif %}page={{ num }}"
+         class="btn btn-ghost btn-sm">{{ num }}</a>
+      {% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}
+    <a href="?{{ preserved_params }}{% if preserved_params %}&{% endif %}page={{ page_obj.next_page_number }}"
+       class="btn btn-ghost btn-sm">
+      next →
+    </a>
+    {% endif %}
+  </div>
+</nav>
+{% endif %}

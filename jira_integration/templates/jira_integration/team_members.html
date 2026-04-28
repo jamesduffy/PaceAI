@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Team members - PaceAI{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-8">
+  <div>
+    <p class="panel-eyebrow mb-1">Team</p>
+    <h1 class="text-heading font-semibold text-2xl tracking-tight">Team members</h1>
+    <p class="mt-1 text-sm text-muted">Manage your team for workload tracking and standup attribution</p>
+  </div>
+  <a href="{% url 'jira_integration:team_workload' %}" class="text-sm text-muted hover:text-heading transition-colors">&larr; Back to team workload</a>
+</div>
+
+<!-- Search Jira to add members -->
+<div class="panel p-6 mb-6">
+  <h3 class="text-heading font-semibold text-[15px] mb-1">Add team member</h3>
+  <p class="text-xs text-muted mb-4">Search your Jira instance by name or email to find and add people.</p>
+  <div class="mb-4">
+    <input type="text" name="q" placeholder="Search by name or email..."
+      hx-get="{% url 'jira_integration:team_member_search_jira' %}"
+      hx-trigger="keyup changed delay:300ms"
+      hx-target="#jira-search-results"
+      hx-indicator="#search-spinner"
+      class="w-full">
+  </div>
+  <span id="search-spinner" class="htmx-indicator text-xs text-muted">Searching Jira...</span>
+  <div id="jira-search-results"></div>
+
+  <!-- Manual add fallback -->
+  <details class="mt-4 border-t border-hairline pt-4">
+    <summary class="text-xs text-muted cursor-pointer hover:underline">Add manually (if search doesn't work)</summary>
+    <form method="post" action="{% url 'jira_integration:team_member_add' %}" hx-boost="false" class="mt-3">
+      {% csrf_token %}
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+        <div>
+          <label class="block text-xs font-medium text-body mb-1">Name *</label>
+          <input type="text" name="name" required placeholder="Jane Smith" class="w-full">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-body mb-1">Jira Account ID</label>
+          <input type="text" name="jira_account_id" placeholder="5f1234abc567..." class="w-full">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-body mb-1">Email</label>
+          <input type="email" name="email" placeholder="jane@example.com" class="w-full">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-secondary">
+        Add Manually
+      </button>
+    </form>
+  </details>
+</div>
+
+<!-- Members list -->
+{% if members %}
+<div class="panel overflow-hidden">
+  <table class="min-w-full divide-y divide-hairline">
+    <thead style="background: var(--sunken);">
+      <tr>
+        <th class="px-6 py-3 text-left panel-eyebrow">Name</th>
+        <th class="px-6 py-3 text-left panel-eyebrow">Jira Account ID</th>
+        <th class="px-6 py-3 text-left panel-eyebrow">Email</th>
+        <th class="px-6 py-3 text-left panel-eyebrow">Status</th>
+        <th class="px-6 py-3 text-right panel-eyebrow"></th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-hairline">
+      {% for member in members %}
+      <tr class="hover:bg-raised/40 transition-colors" id="member-row-{{ member.pk }}">
+        <!-- Read mode -->
+        <td class="px-6 py-4 text-sm text-heading font-medium" id="member-read-{{ member.pk }}">
+          {{ member.name }}
+        </td>
+        <td class="px-6 py-4 text-sm text-muted">
+          {% if member.jira_account_id %}
+          <code class="text-xs font-mono px-1.5 py-0.5 rounded text-gold" style="background: var(--sunken);">{{ member.jira_account_id }}</code>
+          {% else %}
+          <span class="text-xs text-pending">Not set</span>
+          {% endif %}
+        </td>
+        <td class="px-6 py-4 text-sm text-muted">{{ member.email|default:"-" }}</td>
+        <td class="px-6 py-4 text-sm">
+          {% if member.active %}
+          <span class="pill pill-sm pill-done">Active</span>
+          {% else %}
+          <span class="pill pill-sm pill-muted">Inactive</span>
+          {% endif %}
+        </td>
+        <td class="px-6 py-4 text-right text-sm">
+          <button type="button" onclick="document.getElementById('edit-{{ member.pk }}').classList.toggle('hidden'); document.getElementById('member-row-{{ member.pk }}').classList.toggle('hidden');"
+            class="text-muted hover:text-sage transition-colors mr-2" title="Edit" aria-label="Edit team member {{ member.name }}">
+            <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          </button>
+          <form method="post" action="{% url 'jira_integration:team_member_delete' pk=member.pk %}" class="inline" hx-boost="false"
+                onsubmit="return confirm('Remove {{ member.name }} from the team?')">
+            {% csrf_token %}
+            <button type="submit" class="text-muted hover:text-blocked transition-colors" title="Delete" aria-label="Delete team member {{ member.name }}">
+              <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </form>
+        </td>
+      </tr>
+      <!-- Inline edit row (hidden by default) -->
+      <tr id="edit-{{ member.pk }}" class="hidden" style="background: var(--sage-soft);">
+        <td colspan="5" class="px-6 py-4">
+          <form method="post" action="{% url 'jira_integration:team_member_edit' pk=member.pk %}" hx-boost="false"
+                class="flex items-end gap-4 flex-wrap">
+            {% csrf_token %}
+            <div>
+              <label class="block text-xs font-medium text-body mb-1">Name</label>
+              <input type="text" name="name" value="{{ member.name }}" required>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-body mb-1">Jira Account ID</label>
+              <input type="text" name="jira_account_id" value="{{ member.jira_account_id }}">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-body mb-1">Email</label>
+              <input type="email" name="email" value="{{ member.email }}">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-body mb-1">Sprint Capacity</label>
+              <input type="number" name="sprint_capacity" value="{{ member.sprint_capacity }}" min="1" max="20" class="w-16">
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="checkbox" name="active" id="active-{{ member.pk }}" {% if member.active %}checked{% endif %}>
+              <label for="active-{{ member.pk }}" class="text-xs text-body">Active</label>
+            </div>
+            <div class="flex gap-2">
+              <button type="submit" class="btn btn-primary btn-sm">Save</button>
+              <button type="button" onclick="document.getElementById('edit-{{ member.pk }}').classList.add('hidden'); document.getElementById('member-row-{{ member.pk }}').classList.remove('hidden');"
+                class="btn btn-secondary btn-sm">Cancel</button>
+            </div>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="panel p-6 text-center">
+  <p class="text-sm text-muted">No team members yet. Add one above to get started.</p>
+</div>
+{% endif %}
+{% endblock %}

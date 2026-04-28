@@ -1,0 +1,22 @@
+{% if results %}
+<div class="panel p-1 space-y-0.5 shadow-raised">
+  {% for issue in results %}
+  <form hx-post="{% url 'meetings:action_item_update' pk=item.pk %}"
+        hx-target="#action-item-{{ item.pk }}"
+        hx-swap="outerHTML"
+        class="flex items-center gap-2 p-2 rounded hover:bg-raised cursor-pointer transition-colors">
+    {% csrf_token %}
+    <input type="hidden" name="field" value="jira_ticket_key">
+    <input type="hidden" name="value" value="{{ issue.issue_key }}">
+    <button type="submit" class="flex-1 flex items-center gap-2 text-left">
+      <span class="font-mono text-xs text-sage whitespace-nowrap">{{ issue.issue_key }}</span>
+      <span class="text-xs text-body truncate">{{ issue.summary }}</span>
+    </button>
+  </form>
+  {% endfor %}
+</div>
+{% elif results is not None %}
+<div class="panel p-3 shadow-raised">
+  <p class="text-xs text-faint">No matching issues found.</p>
+</div>
+{% endif %}

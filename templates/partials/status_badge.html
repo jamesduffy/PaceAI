@@ -1,0 +1,26 @@
+{% comment %}
+Status pill. Tinted bg + colored text. Rounded-full.
+
+Usage:
+  {% include "partials/status_badge.html" with status=issue.status %}
+  {% include "partials/status_badge.html" with status="In Progress" size="sm" %}
+
+Required:
+  status — the status string to display
+
+Optional:
+  size — "sm" for smaller pill
+  element_id — id attribute for the outer span (used by HTMX outerHTML swaps)
+{% endcomment %}
+{% with slug=status|lower %}
+<span {% if element_id %}id="{{ element_id }}"{% endif %}
+  class="pill {% if size == 'sm' %}pill-sm{% endif %}
+  {% if slug == 'done' or slug == 'processed' or slug == 'closed' or slug == 'resolved' %}pill-done
+  {% elif slug == 'in progress' or slug == 'processing' %}pill-progress
+  {% elif slug == 'in review' %}pill-review
+  {% elif slug == 'blocked' or slug == 'failed' %}pill-blocked
+  {% elif slug == 'pending' %}pill-pending
+  {% else %}pill-muted{% endif %}">
+  {{ status }}
+</span>
+{% endwith %}
