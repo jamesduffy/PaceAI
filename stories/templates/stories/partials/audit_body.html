@@ -4,7 +4,7 @@ Dispatches based on audit.kind and status.
 {% if audit.is_terminal %}
 <div id="audit-body">
   {% if audit.status == "failed" %}
-  <div class="panel p-4 mb-6" style="background: var(--blocked-soft); border-color: rgba(210,112,103,0.3);">
+  <div class="panel p-4 mb-6" style="background: var(--blocked-soft); border-color: var(--blocked);">
     <div class="flex items-start gap-3">
       {% include "partials/pace.html" with expression="sad" size="36" %}
       <div>

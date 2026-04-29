@@ -7,7 +7,7 @@ Terminal state has no hx-trigger, ending the polling chain naturally.
 <div id="standup-body" class="space-y-5">
 
   {% if standup.status == "failed" %}
-  <div class="panel p-4" style="background: var(--blocked-soft); border-color: rgba(210,112,103,0.3);">
+  <div class="panel p-4" style="background: var(--blocked-soft); border-color: var(--blocked);">
     <div class="flex items-start gap-3">
       {% include "partials/pace.html" with expression="sad" size="36" %}
       <div class="flex-1">
@@ -20,7 +20,7 @@ Terminal state has no hx-trigger, ending the polling chain naturally.
 
   <!-- Pace's summary -->
   {% if standup.summary %}
-  <div class="panel p-5" style="background: var(--sage-soft); border-color: rgba(111,179,168,0.25);">
+  <div class="panel p-5" style="background: var(--sage-soft); border-color: var(--link);">
     <div class="flex items-start gap-3">
       <div class="flex-shrink-0">{% include "partials/pace.html" with expression="happy" size="32" %}</div>
       <div>
@@ -171,7 +171,7 @@ Terminal state has no hx-trigger, ending the polling chain naturally.
         <button type="submit" class="btn btn-primary">Upload transcript</button>
       </form>
       {% else %}
-      <div class="flex items-center justify-between mb-4 p-3 rounded-md" style="background: var(--sage-soft); border: 1px solid rgba(111,179,168,0.25);">
+      <div class="flex items-center justify-between mb-4 p-3 rounded-md" style="background: var(--sage-soft); border: 1px solid var(--link);">
         <div class="flex items-center gap-2 text-sm text-sage">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
           Transcript uploaded · <span class="font-mono text-xs text-muted">{{ standup.raw_transcript|length|floatformat:0 }} chars</span>

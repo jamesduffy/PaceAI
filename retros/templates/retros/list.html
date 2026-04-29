@@ -2,13 +2,13 @@
 {% block title %}Retrospectives — Pace{% endblock %}
 
 {% block content %}
-<div class="flex items-end justify-between mb-8 flex-wrap gap-4">
+<div class="page-header">
   <div>
-    <p class="panel-eyebrow mb-1">Reports</p>
-    <h1 class="text-heading font-semibold text-2xl tracking-tight">Retrospectives</h1>
-    <p class="text-muted text-sm mt-1">Pull themes and action items out of a retro transcript or a few bullets.</p>
+    <p class="panel-eyebrow mb-1">Rituals</p>
+    <h1 class="page-title">Retrospectives</h1>
+    <p class="page-subtitle">Pull themes and action items out of a retro transcript or a few bullets.</p>
   </div>
-  <div class="flex gap-2">
+  <div class="flex gap-2 flex-shrink-0">
     <a href="{% url 'retros:generate' %}" class="btn btn-primary">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
       Run retro
@@ -20,7 +20,7 @@
 <div class="panel overflow-hidden">
   <table class="min-w-full text-sm">
     <thead>
-      <tr class="border-b border-hairline bg-sunken/40">
+      <tr class="border-b border-hairline" style="background: var(--sunken);">
         <th class="px-6 py-3 text-left panel-eyebrow w-32">Date</th>
         <th class="px-6 py-3 text-left panel-eyebrow w-28">Kind</th>
         <th class="px-6 py-3 text-left panel-eyebrow">Title</th>

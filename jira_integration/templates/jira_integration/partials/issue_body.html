@@ -1,7 +1,7 @@
 {% load tpm_tags %}
 <div id="issue-body">
 {% if error_message %}
-<div class="panel p-4 mb-5" style="background: var(--pending-soft); border-color: rgba(212,168,74,0.3);">
+<div class="panel p-4 mb-5" style="background: var(--pending-soft); border-color: var(--pending);">
   <div class="flex items-start gap-3">
     {% include "partials/pace.html" with expression="alert" size="32" %}
     <p class="text-sm text-pending">{{ error_message }}</p>
@@ -35,7 +35,7 @@
   {% if issue.labels %}
   <div class="flex gap-1.5 mt-3 flex-wrap">
     {% for label in issue.labels %}
-    <span class="pill pill-sm" style="background: rgba(201,139,183,0.12); color: var(--review);">{{ label }}</span>
+    <span class="pill pill-sm pill-review">{{ label }}</span>
     {% endfor %}
   </div>
   {% endif %}

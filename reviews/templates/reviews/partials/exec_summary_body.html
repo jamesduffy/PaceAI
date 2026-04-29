@@ -1,7 +1,7 @@
 {% if summary.is_terminal %}
 <div id="exec-summary-body">
   {% if summary.status == "failed" %}
-  <div class="panel p-4" style="background: var(--blocked-soft); border-color: rgba(210,112,103,0.3);">
+  <div class="panel p-4" style="background: var(--blocked-soft); border-color: var(--blocked);">
     <div class="flex items-start gap-3">
       {% include "partials/pace.html" with expression="sad" size="32" %}
       <div>
@@ -13,7 +13,7 @@
   {% else %}
     {% with bullets=summary.result_json.bullets tagline=summary.result_json.tagline %}
     {% if tagline %}
-    <div class="panel p-6 mb-6" style="background: var(--gold-soft); border-color: rgba(212,168,74,0.25);">
+    <div class="panel p-6 mb-6" style="background: var(--accent-soft); border-color: var(--accent-soft);">
       <p class="font-serif text-[22px] italic text-heading leading-snug">“{{ tagline }}”</p>
     </div>
     {% endif %}

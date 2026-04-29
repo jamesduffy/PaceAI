@@ -1,6 +1,6 @@
 <div id="epic-body">
 {% if error_message %}
-<div class="panel p-4 mb-6" style="background: var(--pending-soft); border-color: rgba(212,168,74,0.3);">
+<div class="panel p-4 mb-6" style="background: var(--pending-soft); border-color: var(--pending);">
   <div class="flex items-start gap-3">
     {% include "partials/pace.html" with expression="alert" size="32" %}
     <p class="text-sm text-pending">{{ error_message }}</p>

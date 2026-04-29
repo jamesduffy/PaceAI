@@ -1,7 +1,7 @@
 <div id="team-workload-body">
 
 {% if error_message %}
-<div class="panel p-4 mb-6" style="background: var(--pending-soft); border-color: rgba(212,168,74,0.3);">
+<div class="panel p-4 mb-6" style="background: var(--pending-soft); border-color: var(--pending);">
   <div class="flex items-start gap-3">
     {% include "partials/pace.html" with expression="alert" size="32" %}
     <p class="text-sm text-pending">{{ error_message }}</p>
@@ -15,7 +15,7 @@
 </div>
 
 {% if unconfigured %}
-<div class="panel p-4 mb-6" style="background: var(--pending-soft); border-color: rgba(212,168,74,0.3);">
+<div class="panel p-4 mb-6" style="background: var(--pending-soft); border-color: var(--pending);">
   <p class="text-sm text-pending"><span class="font-medium text-heading">Missing Jira account ID:</span>
   {% for m in unconfigured %}{{ m.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
   — <a href="{% url 'jira_integration:team_members' %}" class="link">configure in Manage Team</a></p>
@@ -23,7 +23,7 @@
 {% endif %}
 
 {% if velocity_error %}
-<div class="panel p-4 mb-4" style="background: var(--pending-soft); border-color: rgba(212,168,74,0.3);">
+<div class="panel p-4 mb-4" style="background: var(--pending-soft); border-color: var(--pending);">
   <p class="text-sm text-pending">{{ velocity_error }}</p>
 </div>
 {% endif %}

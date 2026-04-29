@@ -311,7 +311,7 @@ document.getElementById('backlog-form').addEventListener('submit', function() {
       </thead>
       <tbody class="divide-y divide-hairline">
         {% for story in results.stories %}
-        <tr class="{% if story.status != 'To Do' %}bg-blocked/5{% elif story.has_blocker %}bg-pending/5{% endif %} hover:bg-raised/40 transition-colors">
+        <tr class="hover:bg-raised/40 transition-colors"{% if story.status != "To Do" %} style="background: var(--blocked-soft);"{% elif story.has_blocker %} style="background: var(--pending-soft);"{% endif %}>
           <td class="px-4 py-2 text-sm">
             <a href="{% url 'jira_integration:issue_detail' key=story.issue_key %}" class="font-mono text-sage hover:text-gold transition-colors">{{ story.issue_key }}</a>
           </td>

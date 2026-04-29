@@ -36,6 +36,7 @@
     <div id="sprint-epic-options"
          hx-get="{% url 'stories:sprint_epic_options_fragment' %}"
          hx-trigger="load"
+         hx-target="this"
          hx-swap="innerHTML"
          aria-busy="true"
          data-loading="1">
@@ -104,15 +105,16 @@
   }
 })();
 
-document.getElementById('draft-form').addEventListener('htmx:beforeRequest', function() {
+document.getElementById('draft-form').addEventListener('htmx:beforeRequest', function(event) {
+  if (event.detail.requestConfig.verb !== 'post') return;
   var btn = document.getElementById('draft-btn');
   if (btn) btn.disabled = true;
-  // Clone loading template into result area
   var target = document.getElementById('draft-result');
   var tpl = document.getElementById('draft-loading-tpl');
   if (target && tpl) target.innerHTML = tpl.innerHTML;
 });
-document.getElementById('draft-form').addEventListener('htmx:afterRequest', function() {
+document.getElementById('draft-form').addEventListener('htmx:afterRequest', function(event) {
+  if (event.detail.requestConfig.verb !== 'post') return;
   var btn = document.getElementById('draft-btn');
   if (btn) btn.disabled = false;
 });

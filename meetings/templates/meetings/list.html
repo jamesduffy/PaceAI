@@ -2,13 +2,13 @@
 {% block title %}Meetings — Pace{% endblock %}
 
 {% block content %}
-<div class="flex items-end justify-between mb-8 flex-wrap gap-4">
+<div class="page-header">
   <div>
     <p class="panel-eyebrow mb-1">Processed</p>
-    <h1 class="text-heading font-semibold text-2xl tracking-tight">Meetings</h1>
-    <p class="text-muted text-sm mt-1">Notes, action items, Jira candidates.</p>
+    <h1 class="page-title">Meetings</h1>
+    <p class="page-subtitle">Notes, action items, Jira candidates.</p>
   </div>
-  <div class="flex gap-2">
+  <div class="flex gap-2 flex-shrink-0">
     <a hx-boost="false" href="{% url 'meetings:export_meetings' %}" class="btn btn-secondary">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
       Export CSV
@@ -37,7 +37,7 @@
 <div class="panel overflow-hidden">
   <table class="min-w-full text-sm">
     <thead>
-      <tr class="border-b border-hairline bg-sunken/40">
+      <tr class="border-b border-hairline" style="background: var(--sunken);">
         <th class="px-6 py-3 text-left panel-eyebrow w-28">Date</th>
         <th class="px-6 py-3 text-left panel-eyebrow">Meeting</th>
         <th class="px-6 py-3 text-left panel-eyebrow">Attendees</th>

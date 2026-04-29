@@ -7,7 +7,7 @@ Terminal state has no hx-trigger so polling ends naturally.
 <div id="meeting-body" class="space-y-5">
 
   {% if meeting.status == "failed" %}
-  <div class="panel p-4" style="background: var(--blocked-soft); border-color: rgba(210,112,103,0.3);">
+  <div class="panel p-4" style="background: var(--blocked-soft); border-color: var(--blocked);">
     <div class="flex items-start gap-3">
       {% include "partials/pace.html" with expression="sad" size="36" %}
       <div class="flex-1">
