@@ -22,17 +22,14 @@ Optional:
   <div class="flex items-start gap-4">
     {% if icon_svg_path %}
     <div class="flex-shrink-0 w-9 h-9 rounded-md flex items-center justify-center
-      {% if tone_class == 'done' %}bg-done/10 text-done
-      {% elif tone_class == 'progress' %}bg-sage-soft text-sage
-      {% elif tone_class == 'review' %}bg-review/10 text-review
-      {% elif tone_class == 'pending' %}bg-gold-soft text-gold
-      {% elif tone_class == 'blocked' %}bg-blocked/10 text-blocked
+      {% if tone_class == 'done' %}text-done
+      {% elif tone_class == 'progress' %}text-progress
+      {% elif tone_class == 'review' %}text-review
+      {% elif tone_class == 'pending' %}text-pending
+      {% elif tone_class == 'blocked' %}text-blocked
       {% elif tone_class == 'muted' %}bg-raised text-muted
-      {% else %}bg-gold-soft text-gold{% endif %}"
-      style="
-        {% if tone_class == 'done' %}background-color: rgba(125, 201, 159, 0.12);
-        {% elif tone_class == 'review' %}background-color: rgba(201, 139, 183, 0.12);
-        {% elif tone_class == 'blocked' %}background-color: rgba(210, 112, 103, 0.12);{% endif %}">
+      {% else %}text-accent{% endif %}"
+      style="background-color: {% if tone_class == 'done' %}var(--done-soft){% elif tone_class == 'progress' %}var(--progress-soft){% elif tone_class == 'review' %}var(--review-soft){% elif tone_class == 'pending' %}var(--pending-soft){% elif tone_class == 'blocked' %}var(--blocked-soft){% elif tone_class != 'muted' %}var(--accent-soft){% endif %};">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">{{ icon_svg_path|safe }}</svg>
     </div>
     {% endif %}

@@ -2,10 +2,12 @@
 {% block title %}API usage — Pace{% endblock %}
 
 {% block content %}
-<div class="mb-8">
-  <p class="panel-eyebrow mb-1">Observability</p>
-  <h1 class="text-heading font-semibold text-2xl tracking-tight">API usage &amp; cost</h1>
-  <p class="text-muted text-sm mt-1">Token-based estimates from captured input/output counts.</p>
+<div class="page-header">
+  <div>
+    <p class="panel-eyebrow mb-1">Observability</p>
+    <h1 class="page-title">API usage &amp; cost</h1>
+    <p class="page-subtitle">Token-based estimates from captured input/output counts.</p>
+  </div>
 </div>
 
 <!-- Budget strip -->
@@ -199,7 +201,7 @@
   {% if recent_calls %}
   <table class="min-w-full text-sm">
     <thead>
-      <tr class="border-b border-hairline bg-sunken/40">
+      <tr class="border-b border-hairline" style="background: var(--sunken);">
         <th class="px-6 py-3 text-left panel-eyebrow w-40">Timestamp</th>
         <th class="px-6 py-3 text-left panel-eyebrow">Feature</th>
         <th class="px-6 py-3 text-left panel-eyebrow">Model</th>

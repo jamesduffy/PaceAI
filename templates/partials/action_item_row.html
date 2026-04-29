@@ -2,8 +2,8 @@
 Action item inline-editable row. Overdue rows get a red left accent.
 Reskinned to warm-dark theme with inline fields that lift on focus.
 {% endcomment %}
-<tr id="action-item-{{ item.pk }}" class="border-b border-hairline hover:bg-raised/40 transition-colors {% if item.is_overdue %}relative{% endif %}"
-    {% if item.is_overdue %}style="box-shadow: inset 3px 0 0 #d27067;"{% endif %}>
+<tr id="action-item-{{ item.pk }}" class="border-b border-hairline hover:bg-raised transition-colors {% if item.is_overdue %}relative{% endif %}"
+    {% if item.is_overdue %}style="box-shadow: inset 3px 0 0 var(--blocked);"{% endif %}>
   <td class="px-4 py-3 text-sm text-body align-top">
     <form hx-post="{% url 'meetings:action_item_update' pk=item.pk %}" hx-target="#action-item-{{ item.pk }}" hx-swap="outerHTML">
       {% csrf_token %}
@@ -93,14 +93,14 @@ Reskinned to warm-dark theme with inline fields that lift on focus.
         {% csrf_token %}
         <input type="hidden" name="field" value="status">
         <input type="hidden" name="value" value="completed">
-        <button type="submit" class="p-1.5 rounded-md text-faint hover:text-done hover:bg-done/10 transition-colors" title="Complete" aria-label="Mark complete">
+        <button type="submit" class="p-1.5 rounded-md text-faint hover:text-done hover:bg-done-soft transition-colors" title="Complete" aria-label="Mark complete">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
         </button>
       </form>
       {% endif %}
       <form hx-post="{% url 'meetings:action_item_delete' pk=item.pk %}" hx-target="#action-item-{{ item.pk }}" hx-swap="outerHTML" hx-confirm="Delete this action item?">
         {% csrf_token %}
-        <button type="submit" class="p-1.5 rounded-md text-faint hover:text-blocked hover:bg-blocked/10 transition-colors" title="Delete" aria-label="Delete action item">
+        <button type="submit" class="p-1.5 rounded-md text-faint hover:text-blocked hover:bg-blocked-soft transition-colors" title="Delete" aria-label="Delete action item">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
         </button>
       </form>

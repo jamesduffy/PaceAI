@@ -21,6 +21,7 @@ Optional:
   {% elif slug == 'blocked' or slug == 'failed' %}pill-blocked
   {% elif slug == 'pending' %}pill-pending
   {% else %}pill-muted{% endif %}">
+  <span class="pill-dot"></span>
   {{ status }}
 </span>
 {% endwith %}
