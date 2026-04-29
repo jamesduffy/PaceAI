@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **PaceAI** — a Django web app that is a personal TPM assistant. The assistant is branded "Pace" (a beagle). User-facing copy (success messages, error messages, empty states) references "Pace", not "Claude" — preserve this voice when editing views and templates.
 
-The sibling repo `../tpm-agent/` is a Claude Code agent configuration hub with its own `CLAUDE.md` covering team standards (sprint cadence, story point scale, work hierarchy, KTLO cap, required fields). Read that file for the team process rules that `ClaudeClient` system prompts reference via `_build_team_standards()`. `REPO_ROOT` in `config/settings/base.py` defaults to that path and can be overridden via the `TPM_AGENT_ROOT` env var.
+Team standards (sprint cadence, story point scale, work hierarchy, KTLO cap, required fields) are stored in the `TeamConfig` singleton (`core/models.py`) and surfaced to Claude prompts via `_build_team_standards()` in `ClaudeClient`. Configure them via the Settings page — no external repo dependency.
 
 ## Commands
 
@@ -27,7 +27,7 @@ All commands are run from the repo root (`PaceAI/`). Use the Makefile — it wra
 ## Settings architecture
 
 `config/settings/` is a package with three modules:
-- `base.py` — shared config, env var loading via `python-dotenv`, `REPO_ROOT` defaulting to `../tpm-agent/` (for SKILL.md / planning docs), overridable via `TPM_AGENT_ROOT`
+- `base.py` — shared config, env var loading via `python-dotenv`, `BASE_DIR` pointing at the repo root
 - `development.py` — SQLite at `db.sqlite3`, DEBUG=True
 - `production.py` — PostgreSQL (supports `DATABASE_URL` or `DB_*` env vars), HSTS/secure cookies
 

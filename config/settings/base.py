@@ -7,9 +7,6 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 load_dotenv(BASE_DIR / ".env")
 
-# Points to tpm-agent repo (sibling of PaceAI/) — override via TPM_AGENT_ROOT env var
-REPO_ROOT = Path(os.getenv("TPM_AGENT_ROOT", str(BASE_DIR.parent / "tpm-agent")))
-
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",

@@ -1,14 +1,10 @@
 import json
 import logging
-from pathlib import Path
 
 import anthropic
 from django.conf import settings
 
 logger = logging.getLogger(__name__)
-
-# System prompts loaded from existing SKILL.md files
-_SKILL_DIR = Path(settings.REPO_ROOT) / ".claude" / "skills"
 
 MEETING_NOTES_SYSTEM_PROMPT = """You are a meeting notes assistant. You extract structured, actionable notes from meeting transcripts.
 
@@ -88,7 +84,7 @@ def _get_review_recommendations_prompt():
 
 AC_DRAFTING_PROMPT = """You are a technical writer drafting acceptance criteria for Jira stories.
 
-Write acceptance criteria using Given/When/Then format where appropriate, or as a clear checklist. Each criterion should be:
+Write acceptance criteria as a plain bulleted list (use "- " prefix, never task checkboxes like "- [ ]"). Use Given/When/Then phrasing where it adds clarity. Each criterion should be:
 - Testable (someone can verify it passes or fails)
 - Specific (no ambiguity about what "done" means)
 - Independent (each criterion stands on its own)

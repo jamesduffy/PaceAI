@@ -184,7 +184,7 @@ def generate_recommendations(stories: list[dict]) -> list[dict]:
             "For each Jira story below, provide a brief, specific recommendation "
             "to fix the issues. If story points are missing, suggest a point value "
             "(1=trivial, 2=simple, 3-5=moderate, 8=complex). "
-            "If acceptance criteria are missing, draft 2-3 bullet points. "
+            "If acceptance criteria are missing, draft 2-3 plain bullet points (use '- ' prefix, never '- [ ]' checkboxes). "
             "If description is missing, draft a 1-2 sentence description. "
             "If service field is missing, suggest one from the allowed values based "
             "on what the story is about.\n\n"
