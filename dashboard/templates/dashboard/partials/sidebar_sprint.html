@@ -1,0 +1,18 @@
+{% load i18n %}
+{% if sprint %}
+<div class="px-3 py-2.5 rounded-md" style="background: var(--sunken);">
+  <div class="flex items-center justify-between mb-1">
+    <p class="text-[10px] font-mono text-faint uppercase tracking-wide">Sprint</p>
+    {% if sprint.days_remaining is not None %}
+    <p class="text-[10px] font-mono text-muted">{{ sprint.days_remaining }}d left</p>
+    {% endif %}
+  </div>
+  <p class="text-[11px] text-heading font-medium truncate leading-snug mb-2">{{ sprint.sprint_name }}</p>
+  {% if sprint.total_points > 0 %}
+  <div class="h-1 rounded-full overflow-hidden" style="background: var(--hairline);">
+    <div style="width: {% widthratio sprint.completed_points sprint.total_points 100 %}%; background: var(--done);" class="h-full rounded-full"></div>
+  </div>
+  <p class="text-[10px] text-faint mt-1">{{ sprint.progress_percent }}% complete</p>
+  {% endif %}
+</div>
+{% endif %}

@@ -7,6 +7,7 @@ app_name = "dashboard"
 urlpatterns = [
     path("", views.index, name="index"),
     path("sprint-fragment/", views.sprint_fragment, name="sprint_fragment"),
+    path("sidebar-sprint/", views.sidebar_sprint, name="sidebar_sprint"),
     path("insights/", views.dashboard_insights, name="insights"),
     path("insights/<int:pk>/fragment/", views.dashboard_insights_fragment, name="insights_fragment"),
     path("settings/", views.health_check, name="settings"),

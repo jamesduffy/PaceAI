@@ -85,6 +85,18 @@ def sprint_fragment(request):
     return render(request, "dashboard/partials/sprint_fragment.html", {"sprint": sprint})
 
 
+def sidebar_sprint(request):
+    """HTMX fragment: compact sprint widget for the sidebar."""
+    sprint = None
+    try:
+        sprint = asyncio.run(get_sprint_progress())
+    except JiraNotConfiguredError:
+        pass
+    except Exception:
+        logger.exception("Failed to fetch sidebar sprint")
+    return render(request, "dashboard/partials/sidebar_sprint.html", {"sprint": sprint})
+
+
 def dashboard_insights(request):
     """HTMX endpoint: enqueue a DashboardInsight + return a polling wrapper.
 
