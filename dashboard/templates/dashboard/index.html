@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load tpm_tags %}
+
 {% block title %}Dashboard — Pace{% endblock %}
 
 {% block content %}
@@ -97,14 +98,19 @@
             <p class="panel-title">Pace's insights</p>
           </div>
         </div>
-        <button hx-post="{% url 'dashboard:insights' %}"
-                hx-target="#insights-content"
-                hx-swap="innerHTML"
-                hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
-                class="btn btn-primary btn-sm">
-          {% include "partials/pace.html" with expression="happy" size="14" static=1 %}
-          {% if latest_insight %}Refresh{% else %}Fetch{% endif %}
-        </button>
+        <div class="flex items-center gap-2">
+          {% if latest_insight.completed_at %}
+          <span class="text-xs text-faint" title="{{ latest_insight.completed_at|date:'Y-m-d H:i' }}">Updated {{ latest_insight.completed_at|timeago }}</span>
+          {% endif %}
+          <button hx-post="{% url 'dashboard:insights' %}"
+                  hx-target="#insights-content"
+                  hx-swap="innerHTML"
+                  hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                  class="btn btn-primary btn-sm">
+            {% include "partials/pace.html" with expression="happy" size="14" static=1 %}
+            {% if latest_insight %}Refresh{% else %}Fetch{% endif %}
+          </button>
+        </div>
       </div>
       <div class="p-5">
         <div id="insights-content">
@@ -165,8 +171,14 @@
     </div>
   </div>
 
-  <!-- Zone 4: Quick actions (compact strip) -->
-  <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+  <!-- Zone 4: Quick actions — ordered to match a typical TPM morning. -->
+  <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <a href="{% url 'standups:start_standup' %}" class="panel is-hoverable p-4 flex items-center gap-3 group">
+      <span class="w-9 h-9 rounded-md flex items-center justify-center flex-shrink-0 text-pending" style="background: var(--pending-soft);">
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      </span>
+      <p class="text-heading font-medium text-sm leading-tight">Run standup</p>
+    </a>
     <a href="{% url 'transcripts:pull' %}" class="panel is-hoverable p-4 flex items-center gap-3 group">
       <span class="w-9 h-9 rounded-md flex items-center justify-center flex-shrink-0 text-gold" style="background: var(--gold-soft);">
         <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>

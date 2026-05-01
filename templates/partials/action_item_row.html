@@ -78,10 +78,21 @@ Reskinned to warm-dark theme with inline fields that lift on focus.
     {% endif %}
   </td>
   <td class="px-4 py-3 text-xs text-faint hidden lg:table-cell truncate align-top">
+    {% comment %}
+    Source column: tiny tone-coded pill ("Meeting" / "Standup" / "Retro")
+    plus a link/label so users can scan provenance at a glance. ActionItem
+    has no FK to retros — we detect retro provenance by the prefix that
+    retros.services.retro_to_action_items writes into ``notes``. Keeps the
+    dashboard honest until/unless we add a real ``source_retro`` FK.
+    {% endcomment %}
     {% if item.source_meeting %}
-      <a href="{% url 'meetings:detail' slug=item.source_meeting.slug %}" class="text-sage hover:text-gold transition-colors">{{ item.source_meeting.title|truncatechars:20 }}</a>
+      <span class="pill pill-sm" style="background: var(--sage-soft); color: var(--sage);">Meeting</span>
+      <a href="{% url 'meetings:detail' slug=item.source_meeting.slug %}" class="text-sage hover:text-gold transition-colors ml-1.5">{{ item.source_meeting.title|truncatechars:20 }}</a>
     {% elif item.source_standup %}
-      <a href="{% url 'standups:detail' slug=item.source_standup.slug %}" class="text-sage hover:text-gold transition-colors">{{ item.source_standup.date }}</a>
+      <span class="pill pill-sm" style="background: var(--gold-soft); color: var(--gold);">Standup</span>
+      <a href="{% url 'standups:detail' slug=item.source_standup.slug %}" class="text-sage hover:text-gold transition-colors ml-1.5">{{ item.source_standup.date }}</a>
+    {% elif item.notes|slice:":10" == "From retro" %}
+      <span class="pill pill-sm" style="background: var(--review-soft); color: var(--review);">Retro</span>
     {% else %}
       <span class="text-faint">—</span>
     {% endif %}

@@ -1,3 +1,4 @@
+import json
 import logging
 from datetime import date
 
@@ -10,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from jira_integration.models import TeamMember
 
 from .models import Retro
-from .services import create_pending_retro
+from .services import create_pending_retro, retro_to_action_items
 from .tasks import analyze_retro_task
 
 logger = logging.getLogger(__name__)
@@ -124,6 +125,41 @@ def retro_detail_fragment(request, pk):
     """HTMX fragment polled while the retro is still being analyzed."""
     retro = get_object_or_404(Retro, pk=pk)
     return render(request, "retros/partials/detail_body.html", {"retro": retro})
+
+
+def retro_promote_action_items(request, pk):
+    """POST-only: copy retro action item payload entries into ActionItem rows.
+
+    The retro's analysis task already promotes action items automatically the
+    first time a retro completes successfully — this manual button exists for
+    re-running the promotion (e.g. if items were deleted from the tracker, or
+    if the user updated the retro payload). Each call creates fresh
+    ``ActionItem`` rows; we don't dedupe because the source retro is recorded
+    in the notes field, so duplicates are easy to spot and clean up.
+    """
+    if request.method != "POST":
+        return HttpResponse(status=405)
+
+    retro = get_object_or_404(Retro, pk=pk)
+    created = retro_to_action_items(retro)
+    count = len(created)
+
+    if count:
+        msg = f"Pace promoted {count} action item{'s' if count != 1 else ''} to the tracker."
+        toast_type = "success"
+    else:
+        msg = "Pace didn't find any action items to promote."
+        toast_type = "info"
+
+    if request.headers.get("HX-Request"):
+        response = HttpResponse(status=204)
+        response["HX-Trigger"] = json.dumps(
+            {"showToast": {"message": msg, "type": toast_type}}
+        )
+        return response
+
+    messages.success(request, msg) if count else messages.info(request, msg)
+    return redirect("retros:detail", pk=retro.pk)
 
 
 def retro_delete(request, pk):

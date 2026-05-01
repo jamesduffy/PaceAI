@@ -301,6 +301,10 @@ def build_epic_list(jira, config, max_epics: int = 20) -> list[dict]:
             end_date = _end_date_from_children(children)
 
         status_obj = fields.get("status") or {}
+        # Epic owner — surface in the tracker so users can ask the right
+        # person about progress without clicking into Jira. Falls back to "—"
+        # at template level when missing.
+        assignee_obj = fields.get("assignee") or {}
         epics.append({
             "key": epic_key,
             "summary": fields.get("summary", ""),
@@ -308,6 +312,7 @@ def build_epic_list(jira, config, max_epics: int = 20) -> list[dict]:
             "status_category": status_obj.get("statusCategory", {}).get("name", ""),
             "start_date": start_date,
             "end_date": end_date,
+            "assignee": assignee_obj.get("displayName", "") if assignee_obj else "",
             **stats,
         })
     return epics

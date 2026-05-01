@@ -92,19 +92,53 @@
         </div>
         <div class="space-y-2">
           {% for issue in issues %}
-          <a href="{% url 'jira_integration:issue_detail' key=issue.issue_key %}"
-             class="block panel is-hoverable p-3">
+          {% comment %}
+          The card is no longer a single <a> wrapping everything because the
+          status pill needs to capture clicks (to fetch transitions) without
+          navigating to the issue detail page. Anchor is scoped to the
+          title/key area; the status row sits below as its own interactive
+          surface.
+          {% endcomment %}
+          <div class="panel is-hoverable p-3">
             <div class="flex items-center gap-2 mb-1.5">
-              <span class="font-mono text-xs text-sage">{{ issue.issue_key }}</span>
+              <a href="{% url 'jira_integration:issue_detail' key=issue.issue_key %}"
+                 class="font-mono text-xs text-sage hover:text-gold transition-colors">{{ issue.issue_key }}</a>
               {% if issue.story_points %}
               <span class="pill pill-sm pill-muted">{{ issue.story_points }}pts</span>
               {% endif %}
             </div>
-            <p class="text-sm text-body line-clamp-2 leading-snug">{{ issue.summary }}</p>
-            {% if issue.assignee %}
-            <p class="text-xs text-faint mt-2">{{ issue.assignee }}</p>
-            {% endif %}
-          </a>
+            <a href="{% url 'jira_integration:issue_detail' key=issue.issue_key %}"
+               class="block">
+              <p class="text-sm text-body line-clamp-2 leading-snug hover:text-heading transition-colors">{{ issue.summary }}</p>
+            </a>
+
+            <div class="mt-2 flex items-center gap-2 flex-wrap">
+              {% comment %}
+              Compact transitions widget. The status badge stays put (it's the
+              swap target for issue_transition's response), and a tiny "change"
+              link sits next to it. Clicking it lazy-loads the transitions
+              <select> into a dedicated slot below; selecting one POSTs and
+              swaps the badge in place. We can't make the badge itself the
+              trigger because the transition response targets the badge — if
+              the badge lived inside the trigger slot, it would be wiped before
+              the swap landed.
+              {% endcomment %}
+              {% include "partials/status_badge.html" with status=issue.status size="sm" element_id="status-badge-"|add:issue.issue_key %}
+              <div id="status-slot-sprint-{{ issue.issue_key }}" class="inline-flex">
+                <button type="button"
+                        hx-get="{% url 'jira_integration:issue_get_transitions' key=issue.issue_key %}"
+                        hx-target="#status-slot-sprint-{{ issue.issue_key }}"
+                        hx-swap="innerHTML"
+                        title="Change status"
+                        class="text-[11px] text-muted hover:text-gold transition-colors">
+                  change →
+                </button>
+              </div>
+              {% if issue.assignee %}
+              <span class="text-xs text-faint ml-auto truncate">{{ issue.assignee }}</span>
+              {% endif %}
+            </div>
+          </div>
           {% endfor %}
         </div>
       </div>

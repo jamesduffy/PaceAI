@@ -29,8 +29,15 @@ HTMX partial after add / promote actions.
         &rarr; {{ note.promoted_jira_key }}
       </a>
     {% else %}
+      {% comment %}
+      Story-idea notes are the *intended* path for the create-story flow,
+      so highlight that route as the primary action. For other categories
+      the same shortcut still exists (handy for the rare case where Pace
+      mis-classifies a note) but stays muted so it doesn't compete with
+      "Create action item".
+      {% endcomment %}
       <a href="{% url 'stories:create_story' %}?description={{ note.text|urlencode }}&source_standup_note_id={{ note.pk }}"
-         class="btn btn-secondary btn-sm">
+         class="btn {% if note.category == 'story_idea' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">
         Convert to story
       </a>
     {% endif %}
