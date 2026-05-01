@@ -16,4 +16,6 @@ urlpatterns = [
     path("settings/preferences/", views.save_preferences, name="save_preferences"),
     path("usage/", views.usage_dashboard, name="usage"),
     path("tasks/", views.task_health, name="task_health"),
+    path("tasks/cancel/", views.cancel_task, name="cancel_task"),
+    path("tasks/detail/<str:app_label>/<str:model_name>/<int:pk>/", views.task_detail, name="task_detail"),
 ]

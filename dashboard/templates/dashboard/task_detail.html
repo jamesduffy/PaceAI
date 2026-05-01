@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load tpm_tags %}
+{% block title %}{{ model_label }} #{{ row.pk }} — Pace{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <a href="{% url 'dashboard:task_health' %}" class="link text-xs font-medium">← back to task health</a>
+</div>
+
+<div class="mb-8 flex items-start justify-between gap-4 flex-wrap">
+  <div class="min-w-0">
+    <p class="panel-eyebrow mb-1">Raw row</p>
+    <h1 class="text-heading font-semibold text-2xl tracking-tight">
+      {{ model_label }}
+      <span class="text-faint font-mono text-xl">#{{ row.pk }}</span>
+    </h1>
+    <p class="text-muted text-sm mt-1 break-words">{{ row }}</p>
+  </div>
+  <div class="flex-shrink-0">
+    {% include "partials/status_badge.html" with status=row.get_status_display %}
+  </div>
+</div>
+
+{# Core task fields: id / status / timestamps / error. #}
+<div class="panel mb-6 overflow-hidden">
+  <div class="panel-header">
+    <h3 class="text-heading font-semibold text-[15px]">Core task fields</h3>
+  </div>
+  <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
+    {% for f in fields %}
+      {% if f.name == "id" or f.name == "status" or f.name == "started_at" or f.name == "completed_at" or f.name == "error_message" %}
+      <div class="min-w-0">
+        <p class="panel-eyebrow mb-1">{{ f.verbose_name }}</p>
+        {% if f.name == "status" %}
+        {% include "partials/status_badge.html" with status=f.rendered size="sm" %}
+        {% elif f.name == "error_message" %}
+        {% if f.rendered %}
+        <pre class="text-xs font-mono p-2 rounded mt-1" style="background: var(--sunken); color: var(--blocked); white-space: pre-wrap; word-break: break-word;">{{ f.rendered }}</pre>
+        {% else %}
+        <p class="text-sm text-faint">—</p>
+        {% endif %}
+        {% else %}
+        <p class="text-sm font-mono text-body break-all">{{ f.rendered|default:"—" }}</p>
+        {% endif %}
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+</div>
+
+{# Payload fields: everything else. Scalars in a key/value table; text and JSON in collapsible details blocks. #}
+<div class="panel overflow-hidden">
+  <div class="panel-header">
+    <h3 class="text-heading font-semibold text-[15px]">All fields</h3>
+  </div>
+  <div class="p-0">
+    <table class="min-w-full text-sm">
+      <tbody>
+        {% for f in fields %}
+          {% if f.name != "id" and f.name != "status" and f.name != "started_at" and f.name != "completed_at" and f.name != "error_message" %}
+            {% if f.kind == "scalar" or f.kind == "datetime" %}
+            <tr class="border-b border-hairline last:border-0 align-top">
+              <td class="px-5 py-3 panel-eyebrow w-56 whitespace-nowrap">{{ f.verbose_name }}</td>
+              <td class="px-5 py-3 text-body font-mono text-xs break-all">{{ f.rendered|default:"—" }}</td>
+            </tr>
+            {% else %}
+            <tr class="border-b border-hairline last:border-0">
+              <td colspan="2" class="px-5 py-3">
+                <details class="group">
+                  <summary class="cursor-pointer flex items-center justify-between gap-2 list-none">
+                    <span class="panel-eyebrow">{{ f.verbose_name }}</span>
+                    <span class="text-xs text-faint font-mono">
+                      {{ f.kind }} · {{ f.rendered|length }} chars
+                    </span>
+                  </summary>
+                  <pre class="mt-3 text-xs font-mono p-3 rounded max-h-96 overflow-y-auto"
+                       style="background: var(--sunken); color: var(--body); white-space: pre-wrap; word-break: break-word;">{% if f.rendered %}{{ f.rendered }}{% else %}—{% endif %}</pre>
+                </details>
+              </td>
+            </tr>
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -6,14 +6,14 @@
 <div class="mb-8">
   <p class="panel-eyebrow mb-1">Observability</p>
   <h1 class="text-heading font-semibold text-2xl tracking-tight">Task health</h1>
-  <p class="text-muted text-sm mt-1">Background-task status across transcripts, reviews, audits, AI reviews.</p>
+  <p class="text-muted text-sm mt-1">Raw background-task state across all StatusTrackedModel rows.</p>
 </div>
 
 <!-- Summary stats -->
 <div class="grid grid-cols-3 gap-4 mb-6">
   {% include "partials/serif_metric.html" with label="Recent" value=counts.recent %}
   {% include "partials/serif_metric.html" with label="In flight" value=counts.in_flight tone=counts.in_flight|yesno:"pending,muted" %}
-  {% include "partials/serif_metric.html" with label="Failed" value=counts.failed tone=counts.failed|yesno:"blocked,done" %}
+  {% include "partials/serif_metric.html" with label="Failed (24h)" value=counts.failed tone=counts.failed|yesno:"blocked,done" %}
 </div>
 
 {% if failed %}
@@ -24,19 +24,36 @@
   </div>
   <div class="p-4 space-y-2">
     {% for entry in failed %}
-    <div class="flex items-start justify-between gap-3 p-3 rounded-md" style="background: var(--blocked-soft);">
-      <div class="flex-1 min-w-0">
-        <div class="flex items-center gap-2 mb-1">
-          <span class="panel-eyebrow text-blocked" style="color: var(--blocked);">{{ entry.kind }}</span>
-          <span class="text-xs text-faint font-mono">{{ entry.row.completed_at|default:entry.row.started_at|timeago }}</span>
+    <div class="p-3 rounded-md space-y-2" style="background: var(--blocked-soft);">
+      <!-- Row 1: kind + pk + timestamp -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="panel-eyebrow" style="color: var(--blocked);">{{ entry.kind }}</span>
+          <span class="text-xs text-faint font-mono">#{{ entry.row.pk }}</span>
+          <span class="text-xs text-faint font-mono">·</span>
+          <span class="text-xs text-faint font-mono">{{ entry.model_label }}</span>
         </div>
-        <p class="text-sm text-body truncate">{{ entry.row }}</p>
-        {% if entry.row.error_message %}
-        <p class="text-xs text-blocked mt-1 truncate font-mono">{{ entry.row.error_message }}</p>
+        <div class="flex items-center gap-3 flex-shrink-0">
+          <a href="{% url 'dashboard:task_detail' app_label=entry.app_label model_name=entry.model_name pk=entry.row.pk %}" class="link text-xs font-medium whitespace-nowrap">inspect</a>
+          {% if entry.detail_url_name %}
+          <a href="{% url entry.detail_url_name pk=entry.row.pk %}" class="link text-xs font-medium whitespace-nowrap">view result →</a>
+          {% endif %}
+        </div>
+      </div>
+      <!-- Row 2: subject -->
+      <p class="text-sm text-body">{{ entry.row }}</p>
+      <!-- Row 3: timestamps -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-faint">
+        {% if entry.row.started_at %}
+        <span>started <span class="text-muted">{{ entry.row.started_at|isoformat }}</span></span>
+        {% endif %}
+        {% if entry.row.completed_at %}
+        <span>completed <span class="text-muted">{{ entry.row.completed_at|isoformat }}</span></span>
         {% endif %}
       </div>
-      {% if entry.detail_url_name %}
-      <a href="{% url entry.detail_url_name pk=entry.row.pk %}" class="link text-xs font-medium whitespace-nowrap">view →</a>
+      <!-- Row 4: error -->
+      {% if entry.row.error_message %}
+      <p class="text-xs font-mono p-2 rounded" style="background: var(--surface); color: var(--blocked); white-space: pre-wrap; word-break: break-all;">{{ entry.row.error_message }}</p>
       {% endif %}
     </div>
     {% endfor %}
@@ -55,18 +72,43 @@
   </div>
   <div class="p-4 space-y-2">
     {% for entry in in_flight %}
-    <div class="flex items-start justify-between gap-3 p-3 rounded-md" style="background: var(--pending-soft);">
-      <div class="flex-1 min-w-0">
-        <div class="flex items-center gap-2 mb-1">
+    <div class="p-3 rounded-md space-y-2" style="background: var(--pending-soft);">
+      <!-- Row 1: kind + pk + status + actions -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
           <span class="panel-eyebrow" style="color: var(--pending);">{{ entry.kind }}</span>
-          <span class="text-xs text-pending">{{ entry.row.get_status_display }}</span>
-          <span class="text-xs text-faint font-mono">{{ entry.row.started_at|default:entry.row.created_at|timeago }}</span>
+          <span class="text-xs text-faint font-mono">#{{ entry.row.pk }}</span>
+          <span class="text-xs text-faint font-mono">·</span>
+          <span class="text-xs text-faint font-mono">{{ entry.model_label }}</span>
+          <span class="text-xs text-pending font-medium">{{ entry.row.get_status_display }}</span>
         </div>
-        <p class="text-sm text-body truncate">{{ entry.row }}</p>
+        <div class="flex items-center gap-3 flex-shrink-0">
+          <a href="{% url 'dashboard:task_detail' app_label=entry.app_label model_name=entry.model_name pk=entry.row.pk %}" class="link text-xs font-medium whitespace-nowrap">inspect</a>
+          {% if entry.detail_url_name %}
+          <a href="{% url entry.detail_url_name pk=entry.row.pk %}" class="link text-xs font-medium whitespace-nowrap">view result →</a>
+          {% endif %}
+          <button hx-post="{% url 'dashboard:cancel_task' %}"
+                  hx-vals='{"model_label": "{{ entry.model_label }}", "pk": "{{ entry.row.pk }}"}'
+                  hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                  hx-confirm="Cancel this stuck task?"
+                  class="btn btn-ghost btn-sm text-xs" style="color: var(--blocked);">
+            cancel
+          </button>
+        </div>
       </div>
-      {% if entry.detail_url_name %}
-      <a href="{% url entry.detail_url_name pk=entry.row.pk %}" class="link text-xs font-medium whitespace-nowrap">view →</a>
-      {% endif %}
+      <!-- Row 2: subject -->
+      <p class="text-sm text-body">{{ entry.row }}</p>
+      <!-- Row 3: timestamps -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-faint">
+        {% if entry.row.started_at %}
+        <span>started <span class="text-muted">{{ entry.row.started_at|isoformat }}</span></span>
+        {% else %}
+        <span class="text-faint">not yet started</span>
+        {% endif %}
+        {% if entry.row.created_at %}
+        <span>created <span class="text-muted">{{ entry.row.created_at|isoformat }}</span></span>
+        {% endif %}
+      </div>
     </div>
     {% endfor %}
   </div>
@@ -81,26 +123,52 @@
   <table class="min-w-full text-sm">
     <thead>
       <tr class="border-b border-hairline" style="background: var(--sunken);">
-        <th class="px-6 py-3 text-left panel-eyebrow w-32">Kind</th>
-        <th class="px-6 py-3 text-left panel-eyebrow">Subject</th>
-        <th class="px-6 py-3 text-left panel-eyebrow w-28">Status</th>
-        <th class="px-6 py-3 text-left panel-eyebrow w-32">When</th>
-        <th class="px-6 py-3 w-16"></th>
+        <th class="px-5 py-3 text-left panel-eyebrow w-10">#</th>
+        <th class="px-5 py-3 text-left panel-eyebrow w-36">Kind · Model</th>
+        <th class="px-5 py-3 text-left panel-eyebrow">Subject</th>
+        <th class="px-5 py-3 text-left panel-eyebrow w-24">Status</th>
+        <th class="px-5 py-3 text-left panel-eyebrow w-44">Started</th>
+        <th class="px-5 py-3 text-left panel-eyebrow w-44">Completed</th>
+        <th class="px-5 py-3 w-28"></th>
       </tr>
     </thead>
     <tbody>
       {% for entry in recent %}
-      <tr class="border-b border-hairline hover:bg-raised/40 transition-colors last:border-0">
-        <td class="px-6 py-3 text-muted">{{ entry.kind }}</td>
-        <td class="px-6 py-3 text-body truncate max-w-md">{{ entry.row }}</td>
-        <td class="px-6 py-3">{% include "partials/status_badge.html" with status=entry.row.get_status_display size="sm" %}</td>
-        <td class="px-6 py-3 text-xs text-faint font-mono whitespace-nowrap">
-          {{ entry.row.completed_at|default:entry.row.started_at|default:entry.row.created_at|timeago }}
+      <tr class="border-b border-hairline hover:bg-raised/40 transition-colors last:border-0 align-top">
+        <td class="px-5 py-3 text-xs text-faint font-mono">{{ entry.row.pk }}</td>
+        <td class="px-5 py-3">
+          <p class="text-xs text-body font-medium">{{ entry.kind }}</p>
+          <p class="text-xs text-faint font-mono mt-0.5">{{ entry.model_label }}</p>
         </td>
-        <td class="px-6 py-3 text-right">
-          {% if entry.detail_url_name %}
-          <a href="{% url entry.detail_url_name pk=entry.row.pk %}" class="link text-xs font-medium">view</a>
+        <td class="px-5 py-3">
+          <p class="text-body">{{ entry.row }}</p>
+          {% if entry.row.error_message %}
+          <p class="text-xs font-mono mt-1" style="color: var(--blocked);">{{ entry.row.error_message }}</p>
           {% endif %}
+        </td>
+        <td class="px-5 py-3">{% include "partials/status_badge.html" with status=entry.row.get_status_display size="sm" %}</td>
+        <td class="px-5 py-3 text-xs text-faint font-mono whitespace-nowrap">
+          {{ entry.row.started_at|isoformat|default:"—" }}
+        </td>
+        <td class="px-5 py-3 text-xs text-faint font-mono whitespace-nowrap">
+          {{ entry.row.completed_at|isoformat|default:"—" }}
+        </td>
+        <td class="px-5 py-3 text-right">
+          <div class="flex items-center justify-end gap-3">
+            <a href="{% url 'dashboard:task_detail' app_label=entry.app_label model_name=entry.model_name pk=entry.row.pk %}" class="link text-xs font-medium whitespace-nowrap">inspect</a>
+            {% if entry.detail_url_name %}
+            <a href="{% url entry.detail_url_name pk=entry.row.pk %}" class="link text-xs font-medium whitespace-nowrap">view result</a>
+            {% endif %}
+            {% if entry.row.status == "pending" or entry.row.status == "processing" %}
+            <button hx-post="{% url 'dashboard:cancel_task' %}"
+                    hx-vals='{"model_label": "{{ entry.model_label }}", "pk": "{{ entry.row.pk }}"}'
+                    hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                    hx-confirm="Cancel this stuck task?"
+                    class="text-xs font-medium" style="color: var(--blocked);">
+              cancel
+            </button>
+            {% endif %}
+          </div>
         </td>
       </tr>
       {% endfor %}

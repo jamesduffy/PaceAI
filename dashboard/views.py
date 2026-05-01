@@ -2,6 +2,7 @@ import asyncio
 import logging
 from datetime import timedelta
 
+from django.core.cache import cache
 from django.conf import settings as django_settings
 from django.contrib import messages
 from django.http import HttpResponse
@@ -13,7 +14,7 @@ from core.models import APIUsageLog, TeamConfig, UserPreferences
 from meetings.models import ActionItem, Meeting
 from standups.models import Standup
 
-from .services import get_dashboard_insights, get_sprint_progress
+from .services import INSIGHTS_CACHE_KEY, get_dashboard_insights, get_sprint_progress
 
 logger = logging.getLogger(__name__)
 
@@ -116,6 +117,10 @@ def dashboard_insights(request):
             '<div class="p-4 bg-yellow-50 rounded-lg text-sm text-yellow-800">'
             "Pace is not configured. Set ANTHROPIC_API_KEY in webapp/.env</div>"
         )
+
+    # Always bust the insights cache on an explicit refresh so Claude is
+    # re-called rather than returning the same cached markdown.
+    cache.delete(INSIGHTS_CACHE_KEY)
 
     insight = find_in_flight(DashboardInsight.objects.all())
     if insight is None:
@@ -341,16 +346,24 @@ def task_health(request):
     ]
 
     recent, failed, in_flight = [], [], []
+    failure_cutoff = timezone.now() - timedelta(hours=24)
     for label, qs, url_name in TRACKED:
+        model_cls = qs.model
+        model_label = f"{model_cls._meta.app_label}.{model_cls.__name__}"
         for row in qs[:20]:
             entry = {
                 "kind": label,
                 "row": row,
                 "detail_url_name": url_name,
+                "model_label": model_label,
+                "app_label": model_cls._meta.app_label,
+                "model_name": model_cls.__name__,
             }
             recent.append(entry)
             if row.status == "failed":
-                failed.append(entry)
+                ref = row.completed_at or row.started_at or getattr(row, "created_at", None)
+                if ref and ref >= failure_cutoff:
+                    failed.append(entry)
             elif row.status in ("pending", "processing"):
                 in_flight.append(entry)
 
@@ -372,6 +385,94 @@ def task_health(request):
         "in_flight": in_flight[:10],
         "recent": recent,
     })
+
+
+def task_detail(request, app_label, model_name, pk):
+    """Raw admin-style detail view for any StatusTrackedModel row.
+
+    Lists every concrete (non-relational) field with type-aware rendering so
+    background-task rows can be inspected without an admin login.
+    """
+    from django.apps import apps
+    import json
+
+    try:
+        model_cls = apps.get_model(app_label, model_name)
+    except LookupError:
+        from django.http import Http404
+        raise Http404("Unknown model")
+
+    row = get_object_or_404(model_cls, pk=pk)
+
+    fields = []
+    for field in model_cls._meta.get_fields():
+        if field.is_relation:
+            continue
+        try:
+            value = getattr(row, field.name)
+        except AttributeError:
+            continue
+        field_type = type(field).__name__
+        if "JSON" in field_type:
+            rendered = json.dumps(value, indent=2, default=str) if value else ""
+            kind = "json"
+        elif "Text" in field_type:
+            rendered = value or ""
+            kind = "text"
+        elif "DateTime" in field_type:
+            rendered = value.isoformat() if value else "—"
+            kind = "datetime"
+        else:
+            rendered = str(value) if value is not None else "—"
+            kind = "scalar"
+        fields.append({
+            "name": field.name,
+            "verbose_name": getattr(field, "verbose_name", field.name),
+            "rendered": rendered,
+            "kind": kind,
+        })
+
+    return render(request, "dashboard/task_detail.html", {
+        "row": row,
+        "fields": fields,
+        "model_label": f"{app_label}.{model_name}",
+        "app_label": app_label,
+        "model_name": model_name,
+    })
+
+
+def cancel_task(request):
+    """HTMX endpoint: force a non-terminal task row into failed state.
+
+    Accepts POST with `model_label` (e.g. "dashboard.DashboardInsight") and
+    `pk`. Marks the row failed so it stops blocking find_in_flight dedup and
+    new retries can be created. Returns HX-Refresh to reload the task health
+    page.
+    """
+    if request.method != "POST":
+        return HttpResponse(status=405)
+
+    from django.apps import apps
+
+    model_label = request.POST.get("model_label", "")
+    try:
+        pk = int(request.POST.get("pk", ""))
+    except (ValueError, TypeError):
+        return HttpResponse("Invalid pk", status=400)
+
+    try:
+        model_cls = apps.get_model(model_label)
+    except (LookupError, ValueError):
+        return HttpResponse("Unknown model type", status=400)
+
+    row = get_object_or_404(model_cls, pk=pk)
+    if not row.is_terminal:
+        row.status = row.STATUS_FAILED
+        row.error_message = "Cancelled by user"
+        row.completed_at = timezone.now()
+        row.save(update_fields=["status", "error_message", "completed_at"])
+
+    return HttpResponse(headers={"HX-Refresh": "true"})
 
 
 def save_preferences(request):
