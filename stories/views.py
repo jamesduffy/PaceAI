@@ -142,8 +142,13 @@ def audit_detail(request, pk):
 
 def audit_detail_fragment(request, pk):
     """Polling fragment for StoryAudit status."""
+    from core.models import TeamConfig
     audit = get_object_or_404(StoryAudit, pk=pk)
-    return render(request, "stories/partials/audit_body.html", {"audit": audit})
+    config = TeamConfig.get()
+    return render(request, "stories/partials/audit_body.html", {
+        "audit": audit,
+        "point_scale": config.point_scale or [1, 2, 3, 5, 8, 13],
+    })
 
 
 def regenerate_audit_recommendations(request, pk):
@@ -170,6 +175,11 @@ def apply_fix(request):
     try:
         if fix_type == "set_points":
             points = int(value)
+            from core.models import TeamConfig
+            _config = TeamConfig.get()
+            if _config.point_scale and points not in [int(p) for p in _config.point_scale]:
+                scale_str = ", ".join(str(p) for p in _config.point_scale)
+                return inline_error(f"Invalid points value — use Fibonacci scale: {scale_str}", status=400)
             try:
                 asyncio.run(apply_story_points(issue_key, points))
             except Exception as e:
@@ -202,7 +212,16 @@ def apply_fix(request):
             )
 
         if fix_type == "set_service":
-            asyncio.run(apply_service(issue_key, value))
+            try:
+                asyncio.run(apply_service(issue_key, value))
+            except Exception as e:
+                if "cannot be set" in str(e) or "not on the appropriate screen" in str(e):
+                    return inline_warning(
+                        f"Pace can't set the service field on {issue_key} — "
+                        "it may not be on the appropriate Jira screen. "
+                        "Try editing in Jira directly."
+                    )
+                raise
             return inline_success(f"Set {issue_key} service to {value}")
 
         return inline_error("Unknown fix type", status=400)
@@ -280,16 +299,16 @@ def backlog_action(request):
             if close_transition:
                 asyncio.run(jira.transition_issue(issue_key, close_transition["id"]))
                 return HttpResponse(
-                    f'<span class="inline-flex items-center gap-1 text-xs text-green-700">'
+                    f'<span class="inline-flex items-center gap-1 text-xs text-done">'
                     f'<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">'
                     f'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>'
                     f'</svg> {issue_key} closed</span>'
                 )
             return HttpResponse(
-                f'<span class="text-xs text-yellow-600">No close transition available for {issue_key}</span>'
+                f'<span class="text-xs text-pending">No close transition available for {issue_key}</span>'
             )
 
-        return HttpResponse('<span class="text-xs text-red-600">Unknown action</span>', status=400)
+        return HttpResponse('<span class="text-xs text-blocked">Unknown action</span>', status=400)
 
     except Exception:
         logger.exception(f"Backlog action failed: {action} on {issue_key}")

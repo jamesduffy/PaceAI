@@ -19,7 +19,6 @@
   <form hx-post="{% url 'stories:draft_story' %}"
         hx-target="#draft-result"
         hx-swap="innerHTML"
-        hx-indicator="#draft-loading"
         id="draft-form">
     {% csrf_token %}
     {% if source_standup_note_id %}

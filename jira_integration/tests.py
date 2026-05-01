@@ -49,6 +49,14 @@ def _mock_jira():
             "updated": "2026-04-14T00:00:00",
         },
     }
+    jira.get_active_sprint = AsyncMock(return_value={
+        "id": 100,
+        "name": "Sprint 1",
+        "state": "active",
+        "goal": "Ship features",
+        "startDate": "2026-04-01",
+        "endDate": "2026-04-15",
+    })
     jira.get_sprint_issues = AsyncMock(return_value=[_issue])
     jira.search_jql = AsyncMock(return_value=[_issue])
     jira.search_jql_all = AsyncMock(return_value=[_issue])
@@ -179,7 +187,7 @@ class TestJiraIntegrationViews(TestCase):
     def test_issue_ai_review(self, mock_claude_factory):
         from core.test_utils import MockClaudeClient
         mock_claude = MockClaudeClient()
-        mock_claude._call = MagicMock(return_value='{"points_assessment": "Looks good", "suggested_points": null, "description_improvements": null, "suggested_ac": "1. Test", "other_suggestions": []}')
+        mock_claude._call = MagicMock(return_value='{"points_assessment": "Looks good", "suggested_points": null, "description_improvements": null, "suggested_ac": "1. Test", "suggested_service": null, "other_suggestions": []}')
         mock_claude._parse_json_response = MockClaudeClient()._parse_json_response
         mock_claude_factory.return_value = mock_claude
         response = self.client.post(reverse("jira_integration:issue_ai_review", args=["PL-100"]))
@@ -559,7 +567,7 @@ class TestBuildSprintBoard(TestCase):
         from .services import build_sprint_board
         from core.models import TeamConfig
         jira = _mock_jira()
-        jira.get_sprints = AsyncMock(return_value=[])
+        jira.get_active_sprint = AsyncMock(return_value=None)
         ctx = build_sprint_board(jira, TeamConfig.get())
         self.assertIsNone(ctx["sprint"])
         self.assertEqual(ctx["columns"], {})
@@ -569,7 +577,7 @@ class TestBuildSprintBoard(TestCase):
         from .services import build_sprint_board
         from core.models import TeamConfig
         jira = _mock_jira()
-        jira.get_boards = AsyncMock(return_value=[])
+        jira.get_active_sprint = AsyncMock(return_value=None)
         ctx = build_sprint_board(jira, TeamConfig.get())
         self.assertIsNone(ctx["sprint"])
 

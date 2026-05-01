@@ -83,6 +83,7 @@ class JiraClient:
         self.base_url = settings.JIRA_BASE_URL.rstrip("/")
         self.auth_header = self._build_auth_header()
         self.project_key = settings.JIRA_PROJECT_KEY
+        self.board_id: int | None = getattr(settings, "JIRA_BOARD_ID", None)
         self.service_field_id = settings.JIRA_SERVICE_FIELD_ID
         self.last_fetched = None
 
@@ -412,6 +413,30 @@ class JiraClient:
         from django.utils import timezone
         self.last_fetched = timezone.now()
         return sprints
+
+    async def get_active_sprint(self) -> dict | None:
+        """Return the current active sprint for the configured (or auto-detected) board.
+
+        When multiple active sprints exist (e.g. during a sprint rollover) the one
+        with the most recent startDate is returned so we always show the new sprint,
+        not a lingering previous one.
+        """
+        if self.board_id:
+            board_id = self.board_id
+        else:
+            boards = await self.get_boards(self.project_key)
+            if not boards:
+                return None
+            board_id = boards[0]["id"]
+
+        sprints = await self.get_sprints(board_id, state="active")
+        if not sprints:
+            return None
+        if len(sprints) == 1:
+            return sprints[0]
+        # Multiple active sprints — pick the one that started most recently.
+        sprints.sort(key=lambda s: s.get("startDate", ""), reverse=True)
+        return sprints[0]
 
     async def get_sprint_issues(self, sprint_id: int) -> list[dict]:
         """Get all issues in a sprint. Cached with timestamp tracking."""

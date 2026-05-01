@@ -14,8 +14,11 @@ def audit_stories_task(audit_id: int) -> int:
 
     audit = StoryAudit.objects.get(pk=audit_id)
     with track_status(audit):
-        results = run_async(audit_stories(audit.scope, audit.scope_value))
-        audit.result_json = results
+        from .services import generate_recommendations
+        data = run_async(audit_stories(audit.scope, audit.scope_value))
+        # generate_recommendations calls Claude+ORM — must run sync, outside run_async
+        data["stories"] = generate_recommendations(data["stories"])
+        audit.result_json = data
         audit.save(update_fields=["result_json"])
     return audit.pk
 

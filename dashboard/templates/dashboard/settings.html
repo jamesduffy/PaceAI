@@ -37,7 +37,7 @@
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
           <label for="workflow_statuses" class="block text-xs text-muted mb-1.5">Workflow Statuses</label>
-          <textarea id="workflow_statuses" name="workflow_statuses" rows="3" class="w-full text-sm" placeholder="To Do, In Progress, In Review, Done">{{ config.workflow_statuses|join:", " }}</textarea>
+          <textarea id="workflow_statuses" name="workflow_statuses" rows="3" class="w-full text-sm" placeholder="To Do, Blocked, In Progress, In Review, Done">{{ config.workflow_statuses|join:", " }}</textarea>
           <p class="mt-1 text-xs text-faint">Comma-separated, in order</p>
         </div>
         <div>

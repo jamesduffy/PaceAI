@@ -93,7 +93,12 @@
           <input type="hidden" name="issue_key" value="{{ story.issue_key }}">
           <input type="hidden" name="fix_type" value="set_points">
           <label class="text-xs text-heading font-medium whitespace-nowrap">Story Points:</label>
-          <input type="number" name="value" value="{{ story.suggested_points|default_if_none:'' }}" min="1" max="21" step="1" class="w-16 text-sm font-mono">
+          <select name="value" required class="text-sm font-mono">
+            <option value="">Select…</option>
+            {% for p in point_scale %}
+              <option value="{{ p }}" {% if story.suggested_points == p %}selected{% endif %}>{{ p }}{% if story.suggested_points == p %} ★{% endif %}</option>
+            {% endfor %}
+          </select>
           {% if story.suggested_points %}<span class="text-xs text-gold">Pace suggests: {{ story.suggested_points }}</span>{% endif %}
           <button type="submit" class="btn btn-secondary btn-sm">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>

@@ -10,7 +10,8 @@
   {% endif %}
 
   <div class="flex justify-end mb-5">
-    {% include "partials/data_freshness.html" with last_fetched=last_fetched refresh_url=request.path %}
+    {% url 'jira_integration:dependencies' as dependencies_shell_url %}
+    {% include "partials/data_freshness.html" with last_fetched=last_fetched refresh_url=dependencies_shell_url %}
   </div>
 
   {% if rows %}

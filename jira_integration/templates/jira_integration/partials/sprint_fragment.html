@@ -26,7 +26,8 @@
         {% endif %}
       </div>
     </div>
-    {% include "partials/data_freshness.html" with last_fetched=last_fetched refresh_url=request.path %}
+    {% url 'jira_integration:sprint' as sprint_shell_url %}
+    {% include "partials/data_freshness.html" with last_fetched=last_fetched refresh_url=sprint_shell_url %}
   </div>
 
   {% if sprint_health %}
@@ -98,11 +99,24 @@
               <span class="font-mono text-xs text-sage">{{ issue.issue_key }}</span>
               {% if issue.story_points %}
               <span class="pill pill-sm pill-muted">{{ issue.story_points }}pts</span>
+              {% else %}
+              <span title="No story points set" class="text-gold flex-shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3.5 h-3.5">
+                  <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" />
+                </svg>
+              </span>
               {% endif %}
             </div>
             <p class="text-sm text-body line-clamp-2 leading-snug">{{ issue.summary }}</p>
             {% if issue.assignee %}
             <p class="text-xs text-faint mt-2">{{ issue.assignee }}</p>
+            {% else %}
+            <p class="flex items-center gap-1 text-xs text-gold mt-2">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3.5 h-3.5 flex-shrink-0">
+                <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" />
+              </svg>
+              Unassigned
+            </p>
             {% endif %}
           </a>
           {% endfor %}

@@ -3,7 +3,7 @@ PYTHON = $(VENV)/bin/python
 PIP = $(VENV)/bin/pip
 MANAGE = $(PYTHON) manage.py
 
-.PHONY: run setup install migrate createsuperuser shell check test clean urls \
+.PHONY: run stop setup install migrate createsuperuser shell check test clean urls \
         docker-build docker-up docker-down docker-migrate docker-logs
 
 # --- Local Development ---
@@ -11,6 +11,10 @@ MANAGE = $(PYTHON) manage.py
 # Start the dev server at http://localhost:8000
 run:
 	$(MANAGE) runserver
+
+# Kill whatever is using port 8000
+stop:
+	@lsof -ti tcp:8000 | xargs kill -9 2>/dev/null && echo "Killed process on port 8000" || echo "Nothing running on port 8000"
 
 # Full setup: venv + deps + migrations + cache table
 setup: install migrate

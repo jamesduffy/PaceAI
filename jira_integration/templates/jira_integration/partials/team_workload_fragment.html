@@ -10,7 +10,8 @@
 {% endif %}
 
 <div class="flex items-center justify-between mb-6">
-  {% include "partials/data_freshness.html" with last_fetched=last_fetched refresh_url=request.path %}
+  {% url 'jira_integration:team_workload' as workload_shell_url %}
+  {% include "partials/data_freshness.html" with last_fetched=last_fetched refresh_url=workload_shell_url %}
   <a href="{% url 'jira_integration:team_members' %}" class="link text-sm font-medium">manage team →</a>
 </div>
 

@@ -161,7 +161,7 @@ class TestDashboardServices(TestCase):
         from jira_integration.tests import _mock_jira
         from unittest.mock import AsyncMock
         jira = _mock_jira()
-        jira.get_boards = AsyncMock(return_value=[])
+        jira.get_active_sprint = AsyncMock(return_value=None)
         mock_jira_factory.return_value = jira
 
         import asyncio

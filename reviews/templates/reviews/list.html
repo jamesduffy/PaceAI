@@ -38,7 +38,7 @@
         <td class="px-6 py-4 text-sm text-muted font-mono">{{ review.period_start|date:"M d" }} → {{ review.period_end|date:"M d" }}</td>
         <td class="px-6 py-4 font-mono text-sm {% if review.overdue_count > 0 %}text-blocked font-medium{% else %}text-muted{% endif %}">{{ review.overdue_count }}</td>
         <td class="px-6 py-4 font-mono text-sm text-muted">{{ review.open_count }}</td>
-        <td class="px-6 py-4 font-mono text-sm text-done">{{ review.completed_count }}</td>
+        <td class="px-6 py-4 font-mono text-sm {% if review.completed_count > 0 %}text-done font-medium{% else %}text-muted{% endif %}">{{ review.completed_count }}</td>
       </tr>
       {% endfor %}
     </tbody>

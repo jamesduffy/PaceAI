@@ -42,7 +42,7 @@ class TeamConfig(models.Model):
     # --- Jira Workflow ---
     workflow_statuses = models.JSONField(
         default=list,
-        help_text='Ordered workflow statuses, e.g. ["To Do", "In Progress", "In Review", "Done"]',
+        help_text='Ordered workflow statuses, e.g. ["To Do", "Blocked", "In Progress", "In Review", "Done"]',
     )
     done_statuses = models.JSONField(
         default=list,
@@ -135,7 +135,7 @@ class TeamConfig(models.Model):
             return cls()
 
     def safe_workflow_statuses(self):
-        return self.workflow_statuses or ["To Do", "In Progress", "In Review", "Done"]
+        return self.workflow_statuses or ["To Do", "Blocked", "In Progress", "In Review", "Done"]
 
     def safe_done_statuses(self):
         return self.done_statuses or ["Done"]

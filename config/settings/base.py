@@ -106,6 +106,7 @@ JIRA_STORY_POINTS_COMMON_FIELD_ID = os.getenv("JIRA_STORY_POINTS_COMMON_FIELD_ID
 JIRA_STORY_POINTS_ALT_FIELD_ID = os.getenv("JIRA_STORY_POINTS_ALT_FIELD_ID", "customfield_10028")
 JIRA_AC_FIELD_ID = os.getenv("JIRA_AC_FIELD_ID", "customfield_13061")
 JIRA_EPIC_LINK_FIELD_ID = os.getenv("JIRA_EPIC_LINK_FIELD_ID", "customfield_10014")
+JIRA_BOARD_ID = int(os.getenv("JIRA_BOARD_ID", "0")) or None  # None = auto-detect first board
 
 # --- Microsoft Graph (transcript pulling) ---
 AZURE_TENANT_ID = os.getenv("AZURE_TENANT_ID", "")

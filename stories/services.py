@@ -87,6 +87,14 @@ def check_story_quality(issue_data: dict) -> list[dict]:
                 "message": f"Story is {int(points)} points — consider breaking down.",
                 "fix_type": None,
             })
+        elif config.point_scale and int(points) not in [int(p) for p in config.point_scale]:
+            scale_str = ", ".join(str(p) for p in config.point_scale)
+            findings.append({
+                "severity": WARNING,
+                "check": "Story Points",
+                "message": f"Story is {int(points)} points — not a Fibonacci value. Valid values: {scale_str}.",
+                "fix_type": "set_points",
+            })
 
     # 2. Acceptance Criteria (required for Stories, not Tasks).
     # AC lives strictly in the dedicated custom field. Description-embedded
@@ -162,7 +170,11 @@ def generate_recommendations(stories: list[dict]) -> list[dict]:
     if not stories_needing_work:
         return stories
 
+    from core.models import TeamConfig
+    config = TeamConfig.get()
     service_values = get_service_values()
+    point_scale = config.point_scale or [1, 2, 3, 5, 8, 13]
+    scale_str = ", ".join(str(p) for p in point_scale)
 
     # Chunk stories into batches so no single Claude call hits the output-token
     # cap. A recommendation with full AC/description draft can easily run
@@ -182,8 +194,9 @@ def generate_recommendations(stories: list[dict]) -> list[dict]:
 
         batch_prompt = (
             "For each Jira story below, provide a brief, specific recommendation "
-            "to fix the issues. If story points are missing, suggest a point value "
-            "(1=trivial, 2=simple, 3-5=moderate, 8=complex). "
+            "to fix the issues. If story points are missing or not on the Fibonacci scale, "
+            f"suggest a point value from the team's scale: {scale_str}. "
+            "suggested_points MUST be one of these values or null. "
             "If acceptance criteria are missing, draft 2-3 plain bullet points (use '- ' prefix, never '- [ ]' checkboxes). "
             "If description is missing, draft a 1-2 sentence description. "
             "If service field is missing, suggest one from the allowed values based "
@@ -321,9 +334,6 @@ async def audit_stories(scope: str, scope_value: str = "") -> dict:
             "suggested_service": None,
             "recommendation": "",
         })
-
-    # Generate AI recommendations for stories that need work
-    results = generate_recommendations(results)
 
     # Check summaries
     check_summary = {}

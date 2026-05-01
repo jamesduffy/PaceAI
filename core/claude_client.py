@@ -58,7 +58,7 @@ def _build_team_standards():
     return (
         f"Team standards:\n"
         f"- {weeks}-week sprints ({config.sprint_duration_days} working days)\n"
-        f"- Story point scale: {point_str}\n"
+        f"- Story point scale (Fibonacci): {point_str} — suggested_points must be one of these values\n"
         f"- Target story range: {config.target_points_min}-{config.target_points_max} points per story\n"
         f"- Stories at {config.point_blocker_threshold}+ points must be broken down before sprint\n"
         f"- Default capacity: {config.default_capacity} points per person per sprint\n"
@@ -194,7 +194,7 @@ def _get_story_draft_prompt():
         "any constraints or considerations)\n"
         '- "acceptance_criteria": string (Given/When/Then format or checklist with '
         "3-6 testable criteria)\n"
-        '- "suggested_points": number (from the point scale, based on complexity)\n'
+        '- "suggested_points": number — must be one of the values in the team\'s Fibonacci point scale\n'
         '- "suggested_service": string or null (one of the allowed service values, '
         "based on what the story is about)\n"
         '- "rationale": string (1-2 sentences explaining the points estimate and '

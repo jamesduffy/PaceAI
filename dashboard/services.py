@@ -34,15 +34,10 @@ async def get_sprint_progress() -> dict | None:
         return cached
 
     jira = get_jira_client()
-    boards = await jira.get_boards(jira.project_key)
-    if not boards:
+    sprint = await jira.get_active_sprint()
+    if not sprint:
         return None
 
-    sprints = await jira.get_sprints(boards[0]["id"], state="active")
-    if not sprints:
-        return None
-
-    sprint = sprints[0]
     issues = await jira.get_sprint_issues(sprint["id"])
 
     from core.models import TeamConfig

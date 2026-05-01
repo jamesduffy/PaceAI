@@ -90,7 +90,8 @@ def run_ai_review_task(ai_review_id: int) -> int:
             f"Do NOT include a heading like 'Acceptance Criteria' — just the criteria themselves. "
             f"Format as a plain numbered list like '1. First criterion\\n2. Second criterion' — no markdown checkboxes, no bullet points. "
             f"This will be pasted directly into a Jira field.)\n"
-            f'- "other_suggestions": string[] (list of other improvements)\n\n'
+            f'- "suggested_service": string or null (if the service field is wrong or missing, provide the exact value from the allowed list; otherwise null)\n'
+            f'- "other_suggestions": string[] (list of other improvements, excluding service/points/description/AC which have dedicated fields)\n\n'
             f"IMPORTANT: Respond ONLY with valid JSON. No markdown."
         )
 
@@ -104,7 +105,8 @@ def run_ai_review_task(ai_review_id: int) -> int:
             response,
             required_keys=[
                 "points_assessment", "suggested_points",
-                "description_improvements", "suggested_ac", "other_suggestions",
+                "description_improvements", "suggested_ac",
+                "suggested_service", "other_suggestions",
             ],
         )
         review_json["issue_snapshot"] = issue  # the partial renders from this

@@ -629,6 +629,10 @@ def issue_apply_ai(request, key):
                 return _render_section(request, key, "ac", updated.get("acceptance_criteria", ""))
 
             return inline_success("Applied acceptance criteria")
+        elif fix_type == "set_service":
+            payload = {fm.service: {"value": value}} if value else {fm.service: None}
+            asyncio.run(jira.update_issue(key, payload))
+            return inline_success(f"Service set to {value or 'cleared'}")
         elif fix_type == "set_description":
             # Write to the description field
             paragraphs = []

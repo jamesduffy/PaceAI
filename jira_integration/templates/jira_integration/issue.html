@@ -6,9 +6,9 @@
 <div class="mb-5 flex items-center justify-between">
   <a href="javascript:history.back()" class="link text-sm">← Back</a>
   {% if jira_url %}
-  <a href="{{ jira_url }}" target="_blank" rel="noopener" class="link text-sm inline-flex items-center gap-1.5">
-    Open in Jira
+  <a href="{{ jira_url }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm inline-flex items-center gap-1.5">
     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+    Open in Jira
   </a>
   {% endif %}
 </div>

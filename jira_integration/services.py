@@ -64,11 +64,15 @@ async def _gather_velocity(jira, num_sprints):
     """Single-event-loop velocity fetch — boards + sprint list sequentially
     (the second depends on the first), then per-sprint issues concurrently
     via asyncio.gather."""
-    boards = await jira.get_boards(jira.project_key)
-    if not boards:
-        return []
+    if jira.board_id:
+        board_id = jira.board_id
+    else:
+        boards = await jira.get_boards(jira.project_key)
+        if not boards:
+            return []
+        board_id = boards[0]["id"]
 
-    closed_sprints = await jira.get_sprints(boards[0]["id"], state="closed")
+    closed_sprints = await jira.get_sprints(board_id, state="closed")
     closed_sprints.sort(key=lambda s: s.get("endDate", ""), reverse=True)
     recent = closed_sprints[:num_sprints]
 
@@ -324,13 +328,9 @@ async def _gather_epic_detail(jira, key):
 
 async def _gather_sprint_board(jira):
     """Fetch the active sprint + its issues in one event loop."""
-    boards = await jira.get_boards(jira.project_key)
-    if not boards:
+    sprint = await jira.get_active_sprint()
+    if not sprint:
         return None, []
-    sprints = await jira.get_sprints(boards[0]["id"], state="active")
-    if not sprints:
-        return None, []
-    sprint = sprints[0]
     issues = await jira.get_sprint_issues(sprint["id"])
     return sprint, issues
 

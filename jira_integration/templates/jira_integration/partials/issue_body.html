@@ -31,7 +31,8 @@
     {% endif %}
   </div>
   <h1 class="text-heading font-serif font-normal text-[36px] leading-tight tracking-tight mb-3">{{ issue.summary }}</h1>
-  {% include "partials/data_freshness.html" with last_fetched=last_fetched refresh_url=request.path %}
+  {% url 'jira_integration:issue_detail' key=key as issue_shell_url %}
+  {% include "partials/data_freshness.html" with last_fetched=last_fetched refresh_url=issue_shell_url %}
   {% if issue.labels %}
   <div class="flex gap-1.5 mt-3 flex-wrap">
     {% for label in issue.labels %}
@@ -337,13 +338,6 @@
         </div>
       </dl>
     </div>
-
-    {% if jira_url %}
-    <a href="{{ jira_url }}" target="_blank" rel="noopener" class="btn btn-secondary w-full">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-      View in Jira
-    </a>
-    {% endif %}
 
   </div>
 
