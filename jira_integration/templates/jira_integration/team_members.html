@@ -120,8 +120,11 @@
               <input type="email" name="email" value="{{ member.email }}">
             </div>
             <div>
-              <label class="block text-xs font-medium text-body mb-1">Sprint Capacity</label>
-              <input type="number" name="sprint_capacity" value="{{ member.sprint_capacity }}" min="1" max="20" class="w-16">
+              <label class="block text-xs font-medium text-body mb-1">Sprint capacity (pts)</label>
+              <input type="number" name="sprint_capacity" value="{{ member.sprint_capacity }}"
+                     min="1" max="40" placeholder="e.g. 8"
+                     title="Story points this person can take per sprint"
+                     class="w-20">
             </div>
             <div class="flex items-center gap-2">
               <input type="checkbox" name="active" id="active-{{ member.pk }}" {% if member.active %}checked{% endif %}>

@@ -99,7 +99,19 @@ Terminal state has no hx-trigger so polling stops naturally.
           <h3 class="text-heading font-semibold text-[15px] mt-0.5">Action items</h3>
         </div>
       </div>
-      <span class="text-xs text-faint font-mono">{{ retro.action_items_payload|length }}</span>
+      <div class="flex items-center gap-3">
+        <span class="text-xs text-faint font-mono">{{ retro.action_items_payload|length }}</span>
+        <form method="post"
+              action="{% url 'retros:promote_action_items' pk=retro.pk %}"
+              hx-post="{% url 'retros:promote_action_items' pk=retro.pk %}"
+              hx-swap="none">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary text-xs"
+                  title="Copy these into the main Action Items tracker">
+            Promote to action items
+          </button>
+        </form>
+      </div>
     </div>
     <table class="min-w-full text-sm">
       <thead>

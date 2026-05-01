@@ -93,10 +93,17 @@
         </div>
         <div class="space-y-2">
           {% for issue in issues %}
-          <a href="{% url 'jira_integration:issue_detail' key=issue.issue_key %}"
-             class="block panel is-hoverable p-3">
+          {% comment %}
+          The card is no longer a single <a> wrapping everything because the
+          status pill needs to capture clicks (to fetch transitions) without
+          navigating to the issue detail page. Anchor is scoped to the
+          title/key area; the status row sits below as its own interactive
+          surface.
+          {% endcomment %}
+          <div class="panel is-hoverable p-3">
             <div class="flex items-center gap-2 mb-1.5">
-              <span class="font-mono text-xs text-sage">{{ issue.issue_key }}</span>
+              <a href="{% url 'jira_integration:issue_detail' key=issue.issue_key %}"
+                 class="font-mono text-xs text-sage hover:text-gold transition-colors">{{ issue.issue_key }}</a>
               {% if issue.story_points %}
               <span class="pill pill-sm pill-muted">{{ issue.story_points }}pts</span>
               {% else %}
@@ -107,18 +114,28 @@
               </span>
               {% endif %}
             </div>
-            <p class="text-sm text-body line-clamp-2 leading-snug">{{ issue.summary }}</p>
-            {% if issue.assignee %}
-            <p class="text-xs text-faint mt-2">{{ issue.assignee }}</p>
-            {% else %}
-            <p class="flex items-center gap-1 text-xs text-gold mt-2">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3.5 h-3.5 flex-shrink-0">
-                <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" />
-              </svg>
-              Unassigned
-            </p>
-            {% endif %}
-          </a>
+            <a href="{% url 'jira_integration:issue_detail' key=issue.issue_key %}"
+               class="block">
+              <p class="text-sm text-body line-clamp-2 leading-snug hover:text-heading transition-colors">{{ issue.summary }}</p>
+            </a>
+
+            <div class="mt-2 flex items-center gap-2 flex-wrap">
+              {% include "partials/status_badge.html" with status=issue.status size="sm" element_id="status-badge-"|add:issue.issue_key %}
+              <div id="status-slot-sprint-{{ issue.issue_key }}" class="inline-flex">
+                <button type="button"
+                        hx-get="{% url 'jira_integration:issue_get_transitions' key=issue.issue_key %}"
+                        hx-target="#status-slot-sprint-{{ issue.issue_key }}"
+                        hx-swap="innerHTML"
+                        title="Change status"
+                        class="text-[11px] text-muted hover:text-gold transition-colors">
+                  change →
+                </button>
+              </div>
+              {% if issue.assignee %}
+              <span class="text-xs text-faint ml-auto truncate">{{ issue.assignee }}</span>
+              {% endif %}
+            </div>
+          </div>
           {% endfor %}
         </div>
       </div>

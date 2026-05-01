@@ -33,9 +33,19 @@ Terminal state has no hx-trigger, ending the polling chain naturally.
 
   <!-- Team updates -->
   {% if team_data %}
+  <div class="flex items-center justify-between">
+    <p class="panel-eyebrow">Team updates · {{ team_data|length }} member{{ team_data|length|pluralize }}</p>
+    <button type="button"
+            id="team-toggle-all"
+            data-state="expanded"
+            onclick="toggleAllTeamMembers(this)"
+            class="btn btn-ghost btn-sm">
+      Collapse all
+    </button>
+  </div>
   {% for member in team_data %}
-  <div class="panel overflow-hidden">
-    <div class="panel-header">
+  <details class="panel overflow-hidden team-member-section" open>
+    <summary class="panel-header cursor-pointer list-none hover:bg-raised transition-colors">
       <div class="flex items-center gap-3">
         <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold"
              style="background: var(--gold-soft); color: var(--gold);">
@@ -44,7 +54,10 @@ Terminal state has no hx-trigger, ending the polling chain naturally.
         <span class="text-heading font-medium text-sm">{{ member.name }}</span>
         <span class="text-xs text-faint">· {{ member.stories|length }} stor{{ member.stories|length|pluralize:"y,ies" }}</span>
       </div>
-    </div>
+      <svg class="w-4 h-4 text-faint flex-shrink-0 transition-transform team-member-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+      </svg>
+    </summary>
 
     <div>
       {% for entry in member.stories %}
@@ -96,7 +109,7 @@ Terminal state has no hx-trigger, ending the polling chain naturally.
       </div>
       {% endfor %}
     </div>
-  </div>
+  </details>
   {% endfor %}
 
   {% elif standup.notes_markdown %}
@@ -211,6 +224,31 @@ Terminal state has no hx-trigger, ending the polling chain naturally.
     <pre class="mt-4 text-xs text-muted whitespace-pre-wrap max-h-96 overflow-y-auto font-mono leading-relaxed">{{ standup.raw_transcript }}</pre>
   </details>
   {% endif %}
+
+  {% comment %}
+  Vanilla expand/collapse for the per-member <details> sections.
+  Defined inline so it ships with the HTMX-swapped fragment — without this,
+  the polled-in body would have no handler the first time the page reaches
+  a terminal state.
+  {% endcomment %}
+  <script>
+    (function() {
+      // Idempotent: re-defining is fine because each call replaces the prior
+      // function reference with the same implementation. Guarding here would
+      // just add noise.
+      window.toggleAllTeamMembers = function(btn) {
+        var sections = document.querySelectorAll('.team-member-section');
+        if (!sections.length) return;
+        var collapse = btn.dataset.state !== 'collapsed';
+        sections.forEach(function(s) {
+          if (collapse) { s.removeAttribute('open'); }
+          else { s.setAttribute('open', ''); }
+        });
+        btn.dataset.state = collapse ? 'collapsed' : 'expanded';
+        btn.textContent = collapse ? 'Expand all' : 'Collapse all';
+      };
+    })();
+  </script>
 </div>
 {% else %}
 <div id="standup-body"

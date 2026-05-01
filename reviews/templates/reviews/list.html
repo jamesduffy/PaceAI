@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load tpm_tags %}
 {% block title %}Weekly Reviews — Pace{% endblock %}
 
 {% block content %}
@@ -33,7 +34,14 @@
       {% for review in reviews %}
       <tr class="border-b border-hairline hover:bg-raised/40 transition-colors last:border-0">
         <td class="px-6 py-4">
-          <a href="{% url 'reviews:detail' pk=review.pk %}" class="font-mono text-sm text-sage hover:text-gold transition-colors">{{ review.review_date|date:"Y-m-d" }}</a>
+          <a href="{% url 'reviews:detail' pk=review.pk %}" class="font-mono text-sm text-sage hover:text-gold transition-colors block">{{ review.review_date|date:"Y-m-d" }}</a>
+          {% comment %}
+          ``timeago`` requires a datetime; ``review_date`` is a date. Using
+          ``created_at`` (DateTimeField, set by auto_now_add) so the relative
+          string is meaningful even on stale rows where the review was
+          back-dated.
+          {% endcomment %}
+          <span class="text-xs text-muted">{{ review.created_at|timeago }}</span>
         </td>
         <td class="px-6 py-4 text-sm text-muted font-mono">{{ review.period_start|date:"M d" }} → {{ review.period_end|date:"M d" }}</td>
         <td class="px-6 py-4 font-mono text-sm {% if review.overdue_count > 0 %}text-blocked font-medium{% else %}text-muted{% endif %}">{{ review.overdue_count }}</td>
