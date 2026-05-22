@@ -141,12 +141,6 @@
             <p class="font-mono text-[10px] text-faint uppercase tracking-[0.05em] mt-1 leading-none">Personal TPM</p>
           </div>
         </a>
-        <button type="button" id="toast-bell" class="toast-bell flex-shrink-0" aria-label="Recent notifications" title="Recent notifications">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
-          </svg>
-          <span id="toast-bell-dot" class="toast-bell-dot hidden"></span>
-        </button>
       </div>
 
       <!-- Date / time + sprint strip -->
@@ -365,10 +359,6 @@
     container.appendChild(toast);
     setTimeout(function() { dismissToast(toast); }, 5000);
 
-    // Record in the history drawer too.
-    if (typeof pushToastToHistory === 'function') {
-      pushToastToHistory(message, type);
-    }
   }
 
   function dismissToast(el) {
@@ -631,95 +621,6 @@
     });
   })();
 
-  // --- Toast history drawer ---
-  var TOAST_HISTORY_KEY = 'pace-toast-history';
-  var TOAST_UNREAD_KEY = 'pace-toast-unread';
-
-  function toastHistory() {
-    try { return JSON.parse(localStorage.getItem(TOAST_HISTORY_KEY) || '[]'); }
-    catch (e) { return []; }
-  }
-  function saveToastHistory(arr) {
-    try { localStorage.setItem(TOAST_HISTORY_KEY, JSON.stringify(arr.slice(-20))); }
-    catch (e) { /* quota or private mode — fail silently */ }
-  }
-  function pushToastToHistory(message, type) {
-    var entries = toastHistory();
-    entries.push({ message: message, type: type, timestamp: Date.now() });
-    saveToastHistory(entries);
-    try { localStorage.setItem(TOAST_UNREAD_KEY, '1'); } catch (e) {}
-    updateBellDot();
-  }
-  function updateBellDot() {
-    var dot = document.getElementById('toast-bell-dot');
-    if (!dot) return;
-    var unread = false;
-    try { unread = localStorage.getItem(TOAST_UNREAD_KEY) === '1'; } catch (e) {}
-    if (unread) dot.classList.remove('hidden');
-    else dot.classList.add('hidden');
-  }
-  function formatAgo(ts) {
-    var s = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-    if (s < 60) return s + 's ago';
-    if (s < 3600) return Math.floor(s / 60) + 'm ago';
-    if (s < 86400) return Math.floor(s / 3600) + 'h ago';
-    return Math.floor(s / 86400) + 'd ago';
-  }
-  function renderToastLog() {
-    var log = document.getElementById('toast-log');
-    var empty = document.getElementById('toast-log-empty');
-    if (!log || !empty) return;
-    var entries = toastHistory().slice().reverse();
-    if (!entries.length) {
-      log.innerHTML = '';
-      empty.classList.remove('hidden');
-      return;
-    }
-    empty.classList.add('hidden');
-    log.innerHTML = entries.map(function(t) {
-      var safe = String(t.message || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      var type = (t.type || 'info').replace(/[^a-z]/gi, '');
-      return '<li class="toast-log-item type-' + type + '">' +
-             '<span class="toast-log-dot"></span>' +
-             '<span class="toast-log-msg">' + safe + '</span>' +
-             '<span class="toast-log-time">' + formatAgo(t.timestamp) + '</span></li>';
-    }).join('');
-  }
-
-  (function initToastDrawer() {
-    var bell = document.getElementById('toast-bell');
-    var drawer = document.getElementById('toast-drawer');
-    var clear = document.getElementById('toast-clear');
-    if (!bell || !drawer) return;
-
-    bell.addEventListener('click', function(e) {
-      e.stopPropagation();
-      if (drawer.classList.contains('hidden')) {
-        renderToastLog();
-        drawer.classList.remove('hidden');
-        try { localStorage.removeItem(TOAST_UNREAD_KEY); } catch (err) {}
-        updateBellDot();
-      } else {
-        drawer.classList.add('hidden');
-      }
-    });
-    document.addEventListener('click', function(e) {
-      if (drawer.classList.contains('hidden')) return;
-      if (drawer.contains(e.target)) return;
-      if (e.target === bell || bell.contains(e.target)) return;
-      drawer.classList.add('hidden');
-    });
-    if (clear) {
-      clear.addEventListener('click', function() {
-        saveToastHistory([]);
-        try { localStorage.removeItem(TOAST_UNREAD_KEY); } catch (err) {}
-        updateBellDot();
-        renderToastLog();
-      });
-    }
-    updateBellDot();
-  })();
-
   // --- Theme toggle ---
   (function(){
     var KEY='pace-theme';
@@ -785,7 +686,6 @@
 
   {% include "partials/command_palette.html" %}
   {% include "partials/confirm_modal.html" %}
-  {% include "partials/toast_drawer.html" %}
 
 </body>
 </html>

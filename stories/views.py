@@ -183,7 +183,8 @@ def apply_fix(request):
             try:
                 asyncio.run(apply_story_points(issue_key, points))
             except Exception as e:
-                if "cannot be set" in str(e) or "not on the appropriate screen" in str(e):
+                body = getattr(getattr(e, "response", None), "text", "") or ""
+                if "cannot be set" in body or "not on the appropriate screen" in body:
                     return inline_warning(
                         f"Pace can't set points on {issue_key} — "
                         "this issue type may not support story points. "
@@ -215,7 +216,8 @@ def apply_fix(request):
             try:
                 asyncio.run(apply_service(issue_key, value))
             except Exception as e:
-                if "cannot be set" in str(e) or "not on the appropriate screen" in str(e):
+                body = getattr(getattr(e, "response", None), "text", "") or ""
+                if "cannot be set" in body or "not on the appropriate screen" in body:
                     return inline_warning(
                         f"Pace can't set the service field on {issue_key} — "
                         "it may not be on the appropriate Jira screen. "

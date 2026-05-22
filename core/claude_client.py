@@ -185,15 +185,15 @@ def _get_story_draft_prompt():
         "Create, Configure, Investigate, etc.)\n"
         "- Description should explain WHY this work matters and WHAT needs to happen "
         "(not just restate the summary)\n"
-        "- Acceptance criteria should be testable — use Given/When/Then or a checklist "
-        "where each item is verifiable\n\n"
+        "- Acceptance criteria should be testable — use Given/When/Then or plain bullet points "
+        "(use '- ' prefix, never '- [ ]' checkboxes); each item must be verifiable\n\n"
         "Given the user's rough description and optional epic context, draft a complete story.\n\n"
         "Respond with a JSON object containing:\n"
         '- "summary": string (action-verb title, under 120 chars, specific and clear)\n'
         '- "description": string (2-3 paragraphs: context/why, what needs to happen, '
         "any constraints or considerations)\n"
-        '- "acceptance_criteria": string (Given/When/Then format or checklist with '
-        "3-6 testable criteria)\n"
+        '- "acceptance_criteria": string (Given/When/Then format or plain bullet points with '
+        "3-6 testable criteria; use '- ' prefix, never '- [ ]' checkboxes)\n"
         '- "suggested_points": number — must be one of the values in the team\'s Fibonacci point scale\n'
         '- "suggested_service": string or null (one of the allowed service values, '
         "based on what the story is about)\n"

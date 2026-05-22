@@ -604,7 +604,8 @@ def issue_apply_ai(request, key):
             try:
                 asyncio.run(jira.update_issue(key, {fm.story_points: int(value)}))
             except Exception as e:
-                if "cannot be set" in str(e) or "not on the appropriate screen" in str(e):
+                body = getattr(getattr(e, "response", None), "text", "") or ""
+                if "cannot be set" in body or "not on the appropriate screen" in body:
                     return inline_warning(
                         f"Pace can't set points on {key} — "
                         "this issue type may not support story points. "
@@ -631,7 +632,17 @@ def issue_apply_ai(request, key):
             return inline_success("Applied acceptance criteria")
         elif fix_type == "set_service":
             payload = {fm.service: {"value": value}} if value else {fm.service: None}
-            asyncio.run(jira.update_issue(key, payload))
+            try:
+                asyncio.run(jira.update_issue(key, payload))
+            except Exception as e:
+                body = getattr(getattr(e, "response", None), "text", "") or ""
+                if "cannot be set" in body or "not on the appropriate screen" in body:
+                    return inline_warning(
+                        f"Pace can't set the service field on {key} — "
+                        "it may not be on the edit screen for this issue type. "
+                        "Try editing in Jira directly."
+                    )
+                raise
             return inline_success(f"Service set to {value or 'cleared'}")
         elif fix_type == "set_description":
             # Write to the description field

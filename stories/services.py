@@ -478,21 +478,24 @@ async def create_jira_story(
 
     issue_key = result.get("key", "")
 
-    # Fields that must be set via update (not on the create screen)
-    update_fields = {}
-    if service:
-        update_fields[fm.service] = {"value": service}
+    # Fields that must be set via update (not on the create screen).
+    # Set parent/epic separately so a service field screen restriction can't
+    # block the epic link.
     if epic_key:
-        update_fields["parent"] = {"key": epic_key}
-
-    if update_fields:
         try:
-            await jira.update_issue(issue_key, update_fields)
+            await jira.update_issue(issue_key, {"parent": {"key": epic_key}})
         except Exception:
-            logger.warning(
-                "Created %s but failed to set some fields: %s",
-                issue_key, list(update_fields.keys()),
-            )
+            logger.warning("Created %s but failed to set parent/epic %s", issue_key, epic_key)
+
+    if service:
+        try:
+            await jira.update_issue(issue_key, {fm.service: {"value": service}})
+        except Exception as e:
+            body = getattr(getattr(e, "response", None), "text", "") or ""
+            if "cannot be set" in body or "not on the appropriate screen" in body:
+                logger.info("Created %s: service field not on edit screen, skipping", issue_key)
+            else:
+                logger.warning("Created %s but failed to set service field", issue_key)
 
     # Sprint assignment uses the Agile API
     if sprint_id:
